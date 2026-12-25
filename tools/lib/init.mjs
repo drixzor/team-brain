@@ -12,7 +12,7 @@ const PKG = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const FILES = [
   'AGENTS.md', 'CLAUDE.md', '.aider.conf.yml', '.env.example', '.gitattributes',
   'team-brain.config.json', 'plans/ANCHORS.md',
-  '.cursor/rules/always.mdc', '.github/copilot-instructions.md', '.gemini/settings.json',
+  '.cursor/rules/always.mdc', '.cursor/mcp.json', '.mcp.json', '.github/copilot-instructions.md', '.gemini/settings.json',
   '.githooks/pre-commit',
 ];
 const TREES = [

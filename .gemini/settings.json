@@ -1,5 +1,9 @@
 {
-  "context": {
-    "fileName": ["AGENTS.md", "GEMINI.md"]
+  "context": { "fileName": ["AGENTS.md", "GEMINI.md"] },
+  "mcpServers": {
+    "team-brain": {
+      "command": "node",
+      "args": ["tools/mcp.mjs"]
+    }
   }
 }

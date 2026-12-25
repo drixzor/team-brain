@@ -73,6 +73,11 @@ All commands are `node tools/tb.mjs <command>` (Node 20+, no install step).
 | Validate the workspace | `tb check` (add `--staged` for what is about to be committed) |
 | Test the storage connection | `tb storage test [--write]` |
 | Push / pull heavy files | `tb assets push\|pull\|status <project>` |
+| Find things | `tb find <words…> [--project <slug>] [--type <type>]` (all words must match) |
+| Open action items | `tb actions [--project <slug>] [--assignee <name>] [--overdue]` |
+| What changed lately | `tb recent [--days N]` |
+
+**Look before you grep.** To find something, use `tb find` / `tb actions` (or the read-only MCP tools `tb_search`, `tb_actions`, `tb_project`, `tb_read` when your tool has them, see `docs/MCP.md`) instead of sweeping the folders by hand. They never return restricted files.
 
 **Run `tb check` before you finish any task that wrote files**, and fix every error it reports.
 
@@ -133,6 +138,7 @@ One logical change per commit. Commit only when the user asks.
 - `docs/METADATA-SCHEMA.md` — front-matter schema, `type:` vocabulary, action-item ids.
 - `docs/STORAGE.md` — heavy-asset workflow and remote setup; `docs/STORAGE-PROVIDERS.md` — connect S3, B2, Drive, Dropbox, OneDrive, Nextcloud, SFTP or a local folder.
 - `docs/AI-TOOLS.md` — how each AI tool picks up these rules.
+- `docs/MCP.md` — the read-only search/overview server and how to connect it.
 - `docs/ACCESS.md` — restricted material and its honest limits.
 - `docs/ADOPTING.md` — bring an existing messy folder or repo into this structure.
 - `_templates/` — blank templates to copy from. Never edit a template to hold real data.

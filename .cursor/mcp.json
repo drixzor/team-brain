@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "team-brain": {
+      "command": "node",
+      "args": ["${workspaceFolder}/tools/mcp.mjs", "--root", "${workspaceFolder}"]
+    }
+  }
+}

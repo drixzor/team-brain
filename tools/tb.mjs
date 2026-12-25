@@ -12,6 +12,7 @@ import { parseFrontMatter } from './lib/frontmatter.mjs';
 import { pushAssets, pullAssets, assetStatus } from './lib/assets.mjs';
 import { testStorage } from './lib/storage.mjs';
 import { initWorkspace } from './lib/init.mjs';
+import { buildIndex, search, openActions, recent } from './lib/index.mjs';
 import { bold, dim, red, green, yellow, cyan, OK, FAIL } from './lib/term.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -35,6 +36,13 @@ const HELP = `tb ${VERSION} — team-brain
                                               --write also uploads, reads back and removes one tiny probe file.
   tb init [dir] [--name "Workspace Name"] [--example] [--no-git] [--dry-run]
         Copy the team-brain scaffold into dir (default: here). Never overwrites; existing files are skipped.
+  tb find <words…> [--project <slug>] [--type <type>] [--limit N] [--json]
+        Search the workspace (all words must match).
+  tb actions [--project <slug>] [--assignee <name>] [--status <s>|all] [--overdue] [--json]
+        Open action items (pending, in-progress) by default.
+  tb recent [--days N] [--project <slug>] [--json]
+        Documents dated in the last N days (default 14).
+  tb mcp [--root <dir>]                       Start the read-only MCP server on stdio (see docs/MCP.md).
   tb hooks install                            Enable the pre-commit guard (git config core.hooksPath .githooks).
 `;
 
@@ -45,7 +53,7 @@ function parseArgs(argv) {
     if (a.startsWith('--')) {
       const [k, inline] = a.slice(2).split('=');
       if (inline !== undefined) flags[k] = inline;
-      else if (argv[i + 1] !== undefined && !argv[i + 1].startsWith('--') && ['name', 'client', 'date', 'count'].includes(k)) flags[k] = argv[++i];
+      else if (argv[i + 1] !== undefined && !argv[i + 1].startsWith('--') && ['name', 'client', 'date', 'count', 'project', 'type', 'limit', 'assignee', 'status', 'days', 'root'].includes(k)) flags[k] = argv[++i];
       else flags[k] = true;
     } else pos.push(a);
   }
@@ -72,6 +80,8 @@ if (cmd === 'init') {
   }
   process.exit(0);
 }
+
+if (cmd === 'mcp') { await import('./mcp.mjs'); await new Promise(() => {}); }
 
 const root = findRoot();
 let config;
@@ -203,6 +213,40 @@ switch (cmd) {
     console.log('');
     console.log(failed ? red('Not ready. Fix the step above, then run `tb storage test` again.') : green('Storage is ready. Next: tb assets push <project>'));
     process.exit(failed ? 1 : 0);
+    break;
+  }
+
+  case 'find': {
+    const query = pos.slice(1).join(' ');
+    if (!query) die('usage: tb find <words…> [--project <slug>] [--type <type>] [--limit N] [--json]', 2);
+    const hits = search(buildIndex(root, config), query, { project: flags.project, type: flags.type, limit: Number(flags.limit) || 10 });
+    if (flags.json) { console.log(JSON.stringify(hits, null, 2)); break; }
+    if (!hits.length) { console.log(`No documents match "${query}".`); break; }
+    for (const h of hits) {
+      console.log(`${bold(h.title)}  ${dim(`${h.type || 'untyped'}${h.date ? ` · ${h.date}` : ''}`)}`);
+      console.log(`  ${cyan(h.path)}`);
+      if (h.snippet) console.log(`  ${dim(h.snippet)}`);
+    }
+    break;
+  }
+
+  case 'actions': {
+    const items = openActions(buildIndex(root, config), { project: flags.project, assignee: flags.assignee, status: flags.status, overdue: !!flags.overdue });
+    if (flags.json) { console.log(JSON.stringify(items, null, 2)); break; }
+    if (!items.length) { console.log('No matching action items.'); break; }
+    for (const a of items) {
+      const due = a.due ? (a.overdue ? red(`due ${a.due} (overdue)`) : `due ${a.due}`) : dim('no due date');
+      console.log(`${cyan(a.id)}  ${a.title}`);
+      console.log(`  ${dim(a.status)} · ${a.assignee || dim('unassigned')} · ${due} · ${dim(a.project)}`);
+    }
+    break;
+  }
+
+  case 'recent': {
+    const docs = recent(buildIndex(root, config), { days: Number(flags.days) || 14, project: flags.project });
+    if (flags.json) { console.log(JSON.stringify(docs, null, 2)); break; }
+    if (!docs.length) { console.log('Nothing dated in that window.'); break; }
+    for (const d of docs) console.log(`${d.date}  ${bold(d.title)}  ${dim(d.type || 'untyped')}\n  ${cyan(d.path)}`);
     break;
   }
 

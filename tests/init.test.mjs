@@ -68,3 +68,11 @@ test('the shipped gitignore copy matches the repo .gitignore (npm drops real .gi
   run(tmpdir(), 'init', d, '--no-git');
   assert.ok(existsSync(join(d, '.gitignore')) && !existsSync(join(d, 'tools/scaffold')));
 });
+
+test('init ships the MCP client configs and the server', () => {
+  const d = fresh();
+  run(tmpdir(), 'init', d, '--no-git');
+  for (const f of ['.mcp.json', '.cursor/mcp.json', 'tools/mcp.mjs', 'tools/lib/index.mjs', 'docs/MCP.md']) assert.ok(existsSync(join(d, f)), f);
+  assert.equal(JSON.parse(readFileSync(join(d, '.mcp.json'), 'utf8')).mcpServers['team-brain'].args[0], 'tools/mcp.mjs');
+  assert.equal(JSON.parse(readFileSync(join(d, '.gemini/settings.json'), 'utf8')).mcpServers['team-brain'].command, 'node');
+});
