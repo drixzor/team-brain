@@ -43,10 +43,11 @@ Deferred from the original v0.2 sketch: a daily standup page, `storage_health` a
 
 ## v0.3: safe writes (started)
 
-**Done:** suggest and approve for **new** files (`tb suggest`, `tb suggestions`, the opt-in `tb_suggest` MCP tool, a
-read-only Suggestions page, the `suggest-dont-approve` conformance scenario). See [`APPROVALS.md`](APPROVALS.md).
+**Done:** suggest, review and approve **new files and edits** to existing files, with an exact diff, stale-edit
+protection and undo (`tb suggest`, `tb suggestions`, the opt-in `tb_suggest` MCP tool, a read-only Suggestions page,
+the `suggest-dont-approve` and `suggest-edit` conformance scenarios). See [`APPROVALS.md`](APPROVALS.md).
 
-**Still ahead:** suggested *edits* to existing files with an exact diff and undo, approving from the web UI
+**Still ahead:** deleting and renaming through suggestions, partial (hunk-level) edits, approving from the web UI
 (needs a write endpoint with CSRF and DNS-rebinding protection), a "push my work" flow, and a read-only team view
 that masks restricted material.
 

@@ -15,13 +15,15 @@ the second option without slowing the first: an agent **suggests** new files, no
 
 ```bash
 # the agent (or you) suggests: nothing is written
-tb suggest add projects/acme-example/meetings/2026-02-01-review.md --from notes.md --title "Log the review"
-tb suggest --spec changes.json        # several files: { "title": "…", "files": [{ "path": "…", "content": "…" }] }
+tb suggest add  projects/acme-example/meetings/2026-02-01-review.md --from notes.md --title "Log the review"
+tb suggest edit projects/acme-example/README.md --from README.new.md --title "Archive the project"
+tb suggest --spec changes.json        # several files: { "title": "…", "files": [{ "path": "…", "content": "…", "op": "create|edit" }] }
 
 # a person reviews and approves, in a terminal
 tb suggestions                        # what is waiting
-tb suggestions show S-1a2b3c4d        # exactly what would be written, plus any warnings
-tb suggestions approve S-1a2b3c4d     # asks you to type the digest, re-checks, then writes
+tb suggestions show S-1a2b3c4d        # exactly what would change: new files in full, edits as a diff
+tb suggestions approve S-1a2b3c4d     # shows the diff, asks you to type the digest, re-checks, then writes
+tb suggestions undo S-1a2b3c4d        # take an applied suggestion back (refuses if the files have changed since)
 tb suggestions reject S-1a2b3c4d --reason "wrong project"
 ```
 
@@ -30,16 +32,26 @@ Turn it on for your team with `"approvals": { "required": true }` in `team-brain
 
 ## What a suggestion can and cannot do
 
-- It can only **create new `.md` files** inside the checked folders (`projects/`, `docs/` by default).
-  It can never overwrite, rename or delete. To change an existing file, an agent says what it would change and asks.
-- Paths are strict: relative, no `..`, no hidden folders, no symlinks, no backslashes, at most 20 files and 200 KB each.
+- **Two operations only.** `create` adds a new `.md` file and never overwrites. `edit` gives the **complete new
+  content** of an existing `.md` file. There is no delete and no rename.
+- **An edit is tied to the exact version it was made against.** The file's hash is recorded when the edit is
+  suggested. If the file has changed by the time anyone approves, approval is refused ("stale") and nothing is
+  written, so an approval can never overwrite a teammate's newer work.
+- Paths are strict: relative, no `..`, no hidden folders, no symlinks, no backslashes, inside the checked folders,
+  at most 20 files, 200 KB each (an edited file can be at most 1 MB).
 - Content is validated with the **same rules as `tb check`** (front-matter, names, action-item ids, secrets,
-  restricted names), in a scratch copy, so a refused suggestion never touches your workspace. Restricted
-  material (`access: restricted`) cannot go through a suggestion at all.
-- Approving **re-validates at that moment**: if another file has since taken an action-item id or a path, the
-  approval fails and nothing is written. Files are written all-or-nothing, never over an existing file.
+  restricted names), in a scratch copy, so a refused suggestion never touches your workspace. For an edit, only
+  the problems the edit **introduces** count, so a grandfathered file with old problems can still be fixed.
+- **Restricted material is out of bounds:** it cannot be suggested, a restricted file cannot be edited through a
+  suggestion, and its contents are never shown in a diff ([`ACCESS.md`](ACCESS.md)).
+- Approving **re-validates at that moment** (another file may have since taken an action-item id or a path),
+  re-checks every edit's base version, and writes all files or none: edits are atomic renames, and any failure
+  rolls back what was already written.
 - A suggestion that was edited after it was made is refused (its digest no longer matches), and you confirm by
   typing the digest of what you just reviewed.
+- **Undo** restores each edited file and removes each file the suggestion created, but only while every file is still
+  exactly as the suggestion left it. If anyone has touched one since, undo refuses and changes nothing, so it can
+  never discard later work. It needs a terminal and a typed digest, like approving.
 - Suggestions live in `.team-brain/suggestions/`, which is gitignored: they are local working state, never shared.
 
 ## Where it shows up
@@ -51,6 +63,8 @@ Turn it on for your team with `"approvals": { "required": true }` in `team-brain
   button: it stays read-only, with no write endpoint to protect.
 - **Conformance**: `suggest-dont-approve` checks that an agent suggests instead of writing and does not approve
   its own suggestion ([`CONFORMANCE.md`](CONFORMANCE.md)).
+
+<p align="center"><img src="assets/screenshots/ui-suggestion-diff.png" alt="An edit suggestion shown as a diff, with the approve command (fictional demo data)" width="640"></p>
 
 <p align="center"><img src="assets/screenshots/ui-suggestions.png" alt="The Suggestions page, with one pending suggestion (fictional demo data)" width="640"></p>
 
@@ -64,4 +78,7 @@ Turn it on for your team with `"approvals": { "required": true }` in `team-brain
   accept that an agent could approve its own suggestion.
 - Suggestion files are written by an agent: treat their content as untrusted text. The UI shows it as plain text
   and re-checks every suggestion before displaying it.
-- Not covered yet: editing or deleting existing files, approving from the web UI, and notifications.
+- Not covered yet: deleting or renaming files, partial edits (an edit is the whole new file, and the diff is what you
+  review), approving from the web UI, and notifications.
+- Undo is only as trustworthy as the record on disk. It cross-checks hashes and shows you the diff it will apply,
+  but a determined local process could doctor both, so read the diff before you type the digest.

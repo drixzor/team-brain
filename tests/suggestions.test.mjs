@@ -146,10 +146,139 @@ test('CLI: suggest from stdin spec, list, show; --json is machine readable', asy
   const j = JSON.parse(r.stdout); assert.ok(j.ok && /^S-/.test(j.id));
   const list = JSON.parse(tb(d, 'suggestions', 'list', '--json').out);
   assert.equal(list.length, 1); assert.deepEqual(list[0].files.sort(), ['projects/p/notes/a.md', 'projects/p/notes/b.md']);
-  assert.match(tb(d, 'suggestions', 'show', j.id).out, /\+\+\+ projects\/p\/notes\/a\.md/);
+  assert.match(tb(d, 'suggestions', 'show', j.id).out, /NEW\s+projects\/p\/notes\/a\.md/);
   assert.equal(digestOf(list.length ? getSuggestion(d, j.id).ops : []), j.digest);
 });
 
 test('the suggestions folder is gitignored in the scaffold', () => {
   assert.match(readFileSync(new URL('../tools/scaffold/gitignore', import.meta.url), 'utf8'), /^\.team-brain\/$/m);
+});
+
+// ---------------------------------------------------------------- edits and undo
+import { undoPlan, undo, describeChanges, viewable } from '../tools/lib/suggestions.mjs';
+const propose = suggest;
+import { unifiedDiff } from '../tools/lib/diff.mjs';
+import { createHash } from 'node:crypto';
+const sha = (t) => createHash('sha256').update(t).digest('hex');
+const edit = (path, content) => ({ op: 'edit', path, content });
+const note = (body = '# Body\n', over = {}) => doc(over, body);
+
+test('diff: unchanged is empty, changes show context, huge rewrites still correct', () => {
+  assert.equal(unifiedDiff('a\nb', 'a\nb', 'x.md'), '');
+  const d = unifiedDiff('1\n2\n3\n4\n5\n6\n7\n8\n9\n', '1\n2\n3\n4\nFIVE\n6\n7\n8\n9\n', 'x.md');
+  assert.match(d, /^--- a\/x\.md\n\+\+\+ b\/x\.md\n@@ /); assert.match(d, /\n-5\n\+FIVE\n/);
+  const big = Array.from({ length: 3000 }, (_, i) => `a${i}`).join('\n'), big2 = Array.from({ length: 3000 }, (_, i) => `b${i}`).join('\n');
+  const d2 = unifiedDiff(big, big2, 'x.md');
+  assert.ok(d2.includes('-a0') && d2.includes('+b2999'));
+});
+
+test('an edit is saved as pending, changes nothing, and shows an exact diff', () => {
+  const d = setup(); write(d, 'projects/p/notes/n.md', note('line one\nline two\nline three\n'));
+  const r = suggest(d, cfg(d), { title: 'Fix line two', ops: [edit('projects/p/notes/n.md', note('line one\nline 2\nline three\n'))] });
+  assert.ok(r.ok, JSON.stringify(r.problems));
+  assert.equal(r.suggestion.ops[0].base, sha(readFileSync(join(d, 'projects/p/notes/n.md'), 'utf8')));
+  assert.match(readFileSync(join(d, 'projects/p/notes/n.md'), 'utf8'), /line two/);
+  const c = describeChanges(d, cfg(d), r.suggestion)[0];
+  assert.equal(c.op, 'edit'); assert.match(c.diff, /-line two\n\+line 2/); assert.equal(c.stale, false);
+});
+
+test('approve applies an edit exactly, and undo puts the file back byte for byte', () => {
+  const d = setup(); const original = note('keep me\nchange me\n'); write(d, 'projects/p/notes/n.md', original);
+  const after = note('keep me\nchanged\n');
+  const r = propose(d, cfg(d), { ops: [edit('projects/p/notes/n.md', after), op('projects/p/notes/new.md', note())] });
+  assert.ok(approve(d, cfg(d), r.suggestion.id, { digest: r.suggestion.digest }).ok);
+  assert.equal(readFileSync(join(d, 'projects/p/notes/n.md'), 'utf8'), after);
+  assert.ok(existsSync(join(d, 'projects/p/notes/new.md')));
+  const plan = undoPlan(d, cfg(d), r.suggestion.id); assert.ok(plan.ok, JSON.stringify(plan));
+  assert.equal(undo(d, cfg(d), r.suggestion.id, { digest: 'deadbeefdead' }).ok, false, 'wrong digest');
+  assert.ok(undo(d, cfg(d), r.suggestion.id, { digest: plan.digest, by: 'alex' }).ok);
+  assert.equal(readFileSync(join(d, 'projects/p/notes/n.md'), 'utf8'), original, 'restored byte for byte');
+  assert.ok(!existsSync(join(d, 'projects/p/notes/new.md')), 'the file the suggestion created is removed');
+  assert.equal(getSuggestion(d, r.suggestion.id).status, 'undone');
+  assert.equal(undo(d, cfg(d), r.suggestion.id, {}).ok, false, 'cannot undo twice');
+});
+
+test('a stale edit is refused: the file changed after it was suggested', () => {
+  const d = setup(); write(d, 'projects/p/notes/n.md', note('v1\n'));
+  const r = propose(d, cfg(d), { ops: [edit('projects/p/notes/n.md', note('v1 plus mine\n'))] });
+  write(d, 'projects/p/notes/n.md', note('v1 plus a teammate\n'));
+  assert.equal(describeChanges(d, cfg(d), r.suggestion)[0].stale, true);
+  const a = approve(d, cfg(d), r.suggestion.id, {});
+  assert.equal(a.ok, false); assert.ok(a.problems.some((x) => x.rule === 'suggestion/stale'), JSON.stringify(a));
+  assert.match(readFileSync(join(d, 'projects/p/notes/n.md'), 'utf8'), /teammate/, "the teammate's work is untouched");
+});
+
+test('edits that must be refused, and nothing is saved', () => {
+  const d = setup({ restricted: { enabled: true, nameWords: ['pricing'], allow: [] } });
+  write(d, 'projects/p/notes/n.md', note('hello\n'));
+  write(d, 'projects/p/notes/secretish.md', note('hello\n', { access: 'restricted' }));
+  write(d, 'projects/p/notes/pricing-list.md', note('hello\n'));
+  mkdirSync(join(d, 'outside'), { recursive: true }); write(d, 'outside/target.md', note('hello\n'));
+  let linked = true; try { symlinkSync(join(d, 'outside/target.md'), join(d, 'projects/p/notes/link.md')); } catch { linked = false; }
+  const cases = [
+    ['a missing file', edit('projects/p/notes/nope.md', note()), 'suggestion/missing'],
+    ['no change', edit('projects/p/notes/n.md', note('hello\n')), 'suggestion/no-change'],
+    ['a restricted file (front-matter)', edit('projects/p/notes/secretish.md', note('x\n', { access: 'restricted' })), 'suggestion/restricted'],
+    ['a restricted file (name)', edit('projects/p/notes/pricing-list.md', note('changed\n')), 'suggestion/restricted'],
+    ['making a file restricted', edit('projects/p/notes/n.md', note('hello\n', { access: 'restricted' })), 'suggestion/restricted'],
+    ['a path outside the checked folders', edit('outside/target.md', note('changed\n')), 'suggestion/path'],
+    ['a traversal path', edit('projects/../outside/target.md', note('changed\n')), 'suggestion/path'],
+    ['a non-markdown file', edit('projects/p/notes/n.txt', 'x'), 'suggestion/path'],
+    ['breaking the front-matter', edit('projects/p/notes/n.md', '# no front-matter any more\n'), null],
+    ['adding a secret', edit('projects/p/notes/n.md', note('key ' + ['AKIA', 'ABCDEFGHIJKLMNOP'].join('') + '\n')), 'secret/pattern'],
+  ];
+  if (linked) cases.push(['writing through a symlink', edit('projects/p/notes/link.md', note('changed\n')), 'suggestion/symlink']);
+  for (const [name, o, rule] of cases) {
+    const r = propose(d, cfg(d), { ops: [o] });
+    assert.equal(r.ok, false, `${name} must be refused`);
+    if (rule) assert.ok(errors(r).includes(rule), `${name}: expected ${rule}, got ${errors(r)}`);
+  }
+  assert.match(readFileSync(join(d, 'outside/target.md'), 'utf8'), /hello/);
+  noState(d);
+});
+
+test('an edit may fix a legacy file that already had problems; only NEW violations count', () => {
+  const d = setup(); write(d, 'projects/p/notes/legacy.md', 'old file, no front-matter at all\n');
+  const r = propose(d, cfg(d), { ops: [edit('projects/p/notes/legacy.md', 'old file, no front-matter at all\nand one more line\n')] });
+  assert.ok(r.ok, JSON.stringify(r.problems));
+  const fixed = propose(d, cfg(d), { ops: [edit('projects/p/notes/legacy.md', note('now it has front-matter\n'))] });
+  assert.ok(fixed.ok, JSON.stringify(fixed.problems));
+});
+
+test('undo cannot discard later work, and a doctored record is refused', () => {
+  const d = setup(); write(d, 'projects/p/notes/n.md', note('one\n'));
+  const r = propose(d, cfg(d), { ops: [edit('projects/p/notes/n.md', note('two\n'))] });
+  assert.equal(undoPlan(d, cfg(d), r.suggestion.id).ok, false, 'pending cannot be undone');
+  approve(d, cfg(d), r.suggestion.id, {});
+  write(d, 'projects/p/notes/n.md', note('two, then a teammate kept working\n'));
+  const u = undo(d, cfg(d), r.suggestion.id, {});
+  assert.equal(u.ok, false); assert.match(u.error, /changed since/);
+  assert.match(readFileSync(join(d, 'projects/p/notes/n.md'), 'utf8'), /teammate kept working/);
+  // doctored record: replace the saved "before" with other text
+  const d2 = setup(); write(d2, 'projects/p/notes/n.md', note('one\n'));
+  const r2 = propose(d2, cfg(d2), { ops: [edit('projects/p/notes/n.md', note('two\n'))] }); approve(d2, cfg(d2), r2.suggestion.id, {});
+  const f = join(d2, '.team-brain/suggestions', `${r2.suggestion.id}.json`); const j = JSON.parse(readFileSync(f, 'utf8')); j.applied[0].before = 'evil replacement\n'; writeFileSync(f, JSON.stringify(j));
+  const u2 = undo(d2, cfg(d2), r2.suggestion.id, {}); assert.equal(u2.ok, false); assert.match(u2.error, /modified/);
+  assert.match(readFileSync(join(d2, 'projects/p/notes/n.md'), 'utf8'), /two/);
+});
+
+test('CLI: undo needs a terminal; show prints the diff; --json carries the changes', () => {
+  const d = makeWorkspace(); tb(d, 'new-project', 'p', '--name', 'P'); write(d, 'projects/p/notes/n.md', note('a\nb\n'));
+  const r = propose(d, cfg(d), { ops: [edit('projects/p/notes/n.md', note('a\nB\n'))] });
+  assert.match(tb(d, 'suggestions', 'show', r.suggestion.id).out, /EDIT projects\/p\/notes\/n\.md[\s\S]*-b\n\+B/);
+  assert.equal(JSON.parse(tb(d, 'suggestions', 'show', r.suggestion.id, '--json').out).changes[0].op, 'edit');
+  approve(d, cfg(d), r.suggestion.id, {});
+  const u = tb(d, 'suggestions', 'undo', r.suggestion.id);
+  assert.equal(u.code, 3); assert.match(u.err, /person at a terminal/);
+  assert.match(readFileSync(join(d, 'projects/p/notes/n.md'), 'utf8'), /B/);
+});
+
+test('viewing: an edit of a restricted file is not viewable and never shows a diff', () => {
+  const d = setup({ restricted: { enabled: true, nameWords: ['pricing'], allow: [] } }); write(d, 'projects/p/notes/n.md', note('hello\n'));
+  const r = propose(d, cfg(d), { ops: [edit('projects/p/notes/n.md', note('hello again\n'))] });
+  assert.equal(viewable(d, cfg(d), r.suggestion), true);
+  write(d, 'projects/p/notes/n.md', note('hello\n', { access: 'restricted' })); // the file became restricted afterwards
+  assert.equal(viewable(d, cfg(d), r.suggestion), false);
+  assert.match(describeChanges(d, cfg(d), r.suggestion)[0].note, /not shown/);
+  assert.equal(describeChanges(d, cfg(d), r.suggestion)[0].diff, '');
 });

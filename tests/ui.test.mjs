@@ -110,7 +110,7 @@ test('suggestions: pending ones are shown read-only; tampered, restricted and tr
     const list = JSON.parse((await get(port, '/api/suggestions')).body);
     assert.deepEqual(list.map((x) => x.id), [ok.suggestion.id], 'only the intact, legal suggestion is listed');
     const one = JSON.parse((await get(port, `/api/suggestion?id=${ok.suggestion.id}`)).body);
-    assert.equal(one.ops[0].path, 'projects/p/notes/idea.md'); assert.equal(one.digest.length, 12);
+    assert.equal(one.changes[0].path, 'projects/p/notes/idea.md'); assert.equal(one.digest.length, 12);
     assert.equal((await get(port, `/api/suggestion?id=${tampered.suggestion.id}`)).status, 404);
     assert.equal((await get(port, '/api/suggestion?id=S-deadbeef')).status, 404);
     for (const bad of ['../../package.json', '..%2F..%2Fpackage.json', 'S-12345678/../x', '']) assert.equal((await get(port, `/api/suggestion?id=${bad}`)).status, 404, bad);

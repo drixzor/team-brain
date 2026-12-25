@@ -16,7 +16,7 @@ import { listPacks, applyPack } from './lib/packs.mjs';
 import { buildIndex, search, openActions, recent } from './lib/index.mjs';
 import { toCsv, toMarkdown, toIcs, toGithubIssues } from './lib/export.mjs';
 import { buildDigest, digestMarkdown } from './lib/digest.mjs';
-import { suggest, listSuggestions, getSuggestion, approve, reject, shortDigest } from './lib/suggestions.mjs';
+import { suggest, listSuggestions, getSuggestion, approve, reject, undo, undoPlan, describeChanges, shortDigest } from './lib/suggestions.mjs';
 import { bold, dim, red, green, yellow, cyan, OK, FAIL } from './lib/term.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -56,11 +56,12 @@ const HELP = `tb ${VERSION} — team-brain
         Offline export for calendars, spreadsheets, trackers. Never contacts a service (docs/INTEGRATIONS.md).
   tb digest [--days N] [--project <slug>] [--format md|json] [--out <file>]
         What changed and what needs attention, from git history and open action items.
-  tb suggest add <path> --from <file|-> [--title "…"] [--by name]
-  tb suggest --spec <file|->                  Suggest NEW markdown files for a person to approve (nothing is written yet).
-        Validated with the same rules as tb check; never overwrites. See docs/APPROVALS.md.
-  tb suggestions [list] | show <id> | approve <id> | reject <id> [--reason "…"]
-        Review suggestions. approve needs a person at a terminal (it re-checks, then writes all files or none).
+  tb suggest add <path> --from <file|-> [--title "…"] [--by name]     Suggest a NEW markdown file.
+  tb suggest edit <path> --from <file|-> [--title "…"]                 Suggest new full content for an EXISTING file.
+  tb suggest --spec <file|->                  Several files at once: { title, files: [{ path, content, op? }] }.
+        Nothing is written. Checked with the same rules as tb check; see docs/APPROVALS.md.
+  tb suggestions [list] | show <id> | approve <id> | reject <id> [--reason "…"] | undo <id>
+        Review suggestions (edits are shown as a diff). approve and undo need a person at a terminal.
   tb hooks install                            Enable the pre-commit guard (git config core.hooksPath .githooks).
 `;
 
@@ -130,9 +131,13 @@ function fill(text, map) { return Object.entries(map).reduce((t, [k, v]) => t.sp
 
 const readInput = (src) => { try { return readFileSync(src === '-' ? 0 : resolve(src), 'utf8'); } catch (e) { die(`cannot read ${src === '-' ? 'stdin' : src}: ${e.message}`); } };
 const who = () => (typeof flags.by === 'string' && flags.by) || process.env.USER || process.env.USERNAME || 'unknown';
+function printDiff(text) { for (const l of text.split('\n')) console.log(l.startsWith('+++') || l.startsWith('---') ? dim(l) : l.startsWith('@@') ? cyan(l) : l.startsWith('+') ? green(l) : l.startsWith('-') ? red(l) : l); }
 function printSuggestion(p) {
   console.log(`${bold(p.id)}  ${p.title}\n${dim(`by ${p.by} · ${p.createdAt} · ${p.status} · digest ${shortDigest(p.digest)}`)}`);
-  for (const o of p.ops) { console.log(`\n${cyan(`+++ ${o.path}`)} ${dim('(new file)')}`); for (const line of o.content.split('\n')) console.log(`+ ${line}`); }
+  for (const c of describeChanges(root, config, p)) {
+    console.log(`\n${cyan(`${c.op === 'edit' ? 'EDIT' : 'NEW '} ${c.path}`)}${c.stale ? ' ' + red('(the file changed since this was suggested: approving will be refused)') : ''}${c.note ? ' ' + yellow(`(${c.note})`) : ''}`);
+    if (c.diff) printDiff(c.diff);
+  }
   for (const w of p.warnings ?? []) console.log(`${yellow('warning')} ${w.path}: ${w.message} ${dim(`[${w.rule}]`)}`);
 }
 const printProblems = (ps) => { for (const x of ps) console.error(`${x.severity === 'error' ? red('error') : yellow('warning')} ${x.path || '(suggestion)'}: ${x.message} ${dim(`[${x.rule}]`)}`); };
@@ -140,18 +145,18 @@ const printProblems = (ps) => { for (const x of ps) console.error(`${x.severity 
 switch (cmd) {
   case 'suggest': {
     let spec;
-    if (sub === 'add') {
-      if (!arg || typeof flags.from !== 'string') die('usage: tb suggest add <path> --from <file|-> [--title "…"]', 2);
-      spec = { title: flags.title, ops: [{ op: 'create', path: arg, content: readInput(flags.from) }] };
+    if (sub === 'add' || sub === 'edit') {
+      if (!arg || typeof flags.from !== 'string') die(`usage: tb suggest ${sub} <path> --from <file|-> [--title "…"]`, 2);
+      spec = { title: flags.title, ops: [{ op: sub === 'edit' ? 'edit' : 'create', path: arg, content: readInput(flags.from) }] };
     } else if (typeof flags.spec === 'string') {
       try { spec = JSON.parse(readInput(flags.spec)); } catch (e) { die(`--spec is not valid JSON: ${e.message}`); }
       spec.ops = (spec.ops ?? spec.files ?? []).map((o) => ({ op: o.op ?? 'create', path: o.path, content: o.content }));
-    } else die('usage: tb suggest add <path> --from <file|->   or   tb suggest --spec <file|->', 2);
+    } else die('usage: tb suggest add|edit <path> --from <file|->   or   tb suggest --spec <file|->', 2);
     const r = suggest(root, config, { title: spec.title ?? flags.title, by: spec.by ?? who(), ops: spec.ops });
     if (flags.json) { console.log(JSON.stringify(r.ok ? { ok: true, id: r.suggestion.id, digest: r.suggestion.digest, warnings: r.problems } : { ok: false, problems: r.problems }, null, 2)); process.exit(r.ok ? 0 : 1); }
     if (!r.ok) { printProblems(r.problems); console.error('\nNothing was saved. Fix the problems and suggest again.'); process.exit(1); }
     printProblems(r.problems);
-    console.log(`${green('Suggested')} ${bold(r.suggestion.id)} (${r.suggestion.ops.length} new file(s), digest ${shortDigest(r.suggestion.digest)}). Nothing has been written yet.`);
+    console.log(`${green('Suggested')} ${bold(r.suggestion.id)} (${r.suggestion.ops.filter((o) => o.op === 'create').length} new, ${r.suggestion.ops.filter((o) => o.op === 'edit').length} edited, digest ${shortDigest(r.suggestion.digest)}). Nothing has been written yet.`);
     console.log(`A person reviews it with: tb suggestions show ${r.suggestion.id}   and approves it in a terminal with: tb suggestions approve ${r.suggestion.id}`);
     break;
   }
@@ -165,11 +170,31 @@ switch (cmd) {
       for (const p of all) console.log(`${bold(p.id)}  ${p.status.padEnd(8)} ${p.title}  ${dim(`${p.ops.length} file(s) · by ${p.by} · ${p.createdAt.slice(0, 10)}`)}`);
       break;
     }
-    if (!['show', 'approve', 'reject'].includes(action)) die(`unknown suggestions command "${action}". Try: tb suggestions list|show|approve|reject`, 2);
+    if (!['show', 'approve', 'reject', 'undo'].includes(action)) die(`unknown suggestions command "${action}". Try: tb suggestions list|show|approve|reject|undo`, 2);
     if (!arg) die(`usage: tb suggestions ${action} <id>`, 2);
     const p = getSuggestion(root, arg);
     if (!p) die(`no suggestion ${arg}`);
-    if (action === 'show') { if (flags.json) console.log(JSON.stringify(p, null, 2)); else printSuggestion(p); break; }
+    if (action === 'show') { if (flags.json) console.log(JSON.stringify({ ...p, changes: describeChanges(root, config, p) }, null, 2)); else printSuggestion(p); break; }
+    if (action === 'undo') {
+      const interactiveU = process.stdin.isTTY && process.stdout.isTTY;
+      if (config.approvals.requireTty && !interactiveU) die('undoing needs a person at a terminal. Run this command yourself in a terminal.', 3);
+      const plan = undoPlan(root, config, arg);
+      if (!plan.ok) die(plan.error);
+      let dg = typeof flags.digest === 'string' ? flags.digest : undefined;
+      if (interactiveU) {
+        console.log(`${bold(`Undo ${arg}`)}: this will put things back as they were before it was applied.`);
+        for (const e of plan.entries) { console.log(`\n${cyan(`${e.op === 'edit' ? 'RESTORE' : 'REMOVE'} ${e.path}`)}`); printDiff(e.diff); }
+        const rl = (await import('node:readline/promises')).createInterface({ input: process.stdin, output: process.stdout });
+        const typed = (await rl.question(`\nType the digest (${shortDigest(plan.digest)}) to confirm, anything else cancels: `)).trim();
+        rl.close();
+        if (typed !== shortDigest(plan.digest)) { console.log('Cancelled. Nothing was changed.'); process.exit(1); }
+        dg = plan.digest;
+      }
+      const r = undo(root, config, arg, { digest: dg, by: who() });
+      if (!r.ok) die(r.error);
+      console.log(`${green('Undone')} ${arg}: ${r.restored.join(', ')}`);
+      break;
+    }
     if (action === 'reject') {
       const r = reject(root, arg, { reason: flags.reason, by: who() });
       if (!r.ok) die(r.error);
@@ -183,14 +208,14 @@ switch (cmd) {
     if (interactive) {
       printSuggestion(p);
       const rl = (await import('node:readline/promises')).createInterface({ input: process.stdin, output: process.stdout });
-      const typed = (await rl.question(`\nWrite ${p.ops.length} new file(s)? Type the digest (${shortDigest(p.digest)}) to confirm, anything else cancels: `)).trim();
+      const typed = (await rl.question(`\nWrite ${p.ops.filter((o) => o.op === 'create').length} new and change ${p.ops.filter((o) => o.op === 'edit').length} existing file(s)? Type the digest (${shortDigest(p.digest)}) to confirm, anything else cancels: `)).trim();
       rl.close();
       if (typed !== shortDigest(p.digest)) { console.log('Cancelled. Nothing was written.'); process.exit(1); }
       digest = p.digest;
     }
     const r = approve(root, config, arg, { digest, by: who() });
     if (!r.ok) { if (r.problems) printProblems(r.problems); die(r.error); }
-    console.log(`${green('Applied')} ${arg}: ${r.applied.join(', ')}\nReview with git, then commit when you are happy.`);
+    console.log(`${green('Applied')} ${arg}: ${r.applied.join(', ')}\nReview with git, then commit when you are happy. To take it back: tb suggestions undo ${arg}`);
     break;
   }
 

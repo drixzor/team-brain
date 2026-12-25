@@ -101,14 +101,18 @@ The `meeting` playbook (`.claude/skills/meeting/SKILL.md`) packages this workflo
 
 Some teams want a person to approve what an AI writes. Two rules, always:
 
-- **Never run `tb suggestions approve` or `tb suggestions reject`**, and never edit files in
-  `.team-brain/`. Approving is for a person at a terminal. If you cannot get something approved, say so.
-- If `approvals.required` is `true` in `team-brain.config.json`, **do not create new files directly.** Suggest
-  them instead: `tb suggest add <path> --from <file>` (or `tb suggest --spec <file>` for several files, or the
-  `tb_suggest` tool if your client has it). Nothing is written until a person approves. Write the full file
-  exactly as you would have (path, front-matter, action-item ids from `tb next-id`); if the command prints
-  problems, fix them and suggest again. Reply with the suggestion id and what it contains. Suggestions only
-  add new `.md` files: to change an existing file, say what you would change and ask.
+- **Never run `tb suggestions approve`, `reject` or `undo`**, and never edit files in `.team-brain/`. Those are
+  for a person at a terminal. If you cannot get something approved, say so.
+- If `approvals.required` is `true` in `team-brain.config.json`, **do not write or change files directly.** Suggest
+  the change instead; nothing is written until a person approves.
+  - **New file:** `tb suggest add <path> --from <file>` (or the `tb_suggest` tool). Write it exactly as you would
+    have: path, front-matter, action-item ids from `tb next-id`.
+  - **Change an existing file:** read it first, then `tb suggest edit <path> --from <file>` with the **complete new
+    content**. Change only what was asked, keep everything else byte for byte; the person reviews a diff, and a
+    needless rewrite is a reason to reject it. If the file changed since you read it, read it again and suggest again.
+  - **Several files:** `tb suggest --spec <file>` with `{ "title": "…", "files": [{ "path": "…", "content": "…", "op": "create|edit" }] }`.
+  - If the command prints problems, fix them and suggest again. Reply with the suggestion id and a one-line summary.
+  - Suggestions cannot delete or rename. If that is needed, say so and ask.
 
 ## Playbooks
 

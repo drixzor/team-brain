@@ -135,11 +135,13 @@ const views = {
   },
   async suggestion(id) {
     const p = await api('/api/suggestion' + qs({ id }));
+    const diffBlock = (text) => h('pre', { class: 'diff' }, text.split('\n').map((l) => h('span', { class: l.startsWith('+++') || l.startsWith('---') ? 'd-file' : l.startsWith('@@') ? 'd-hunk' : l.startsWith('+') ? 'd-add' : l.startsWith('-') ? 'd-del' : '' }, l + '\n')));
     return [h('div', { class: 'crumb' }, h('a', { href: '#/suggestions' }, 'Suggestions'), ' / ', p.id),
       head(p.status, p.title, `By ${p.by} on ${p.createdAt.slice(0, 10)}. Digest ${p.digest}.`),
       p.status === 'pending' ? h('div', { class: 'card' }, h('div', {}, 'To approve, run this yourself in a terminal (this page is read-only):'), h('pre', {}, `tb suggestions approve ${p.id}`), h('div', { class: 'meta' }, 'To decline: ', h('code', {}, `tb suggestions reject ${p.id}`))) : null,
+      p.status === 'applied' ? h('div', { class: 'card' }, h('div', {}, 'Applied. To take it back, run this yourself in a terminal (it refuses if the files have changed since):'), h('pre', {}, `tb suggestions undo ${p.id}`)) : null,
       (p.warnings ?? []).length ? [sect('Warnings', p.warnings.length), p.warnings.map((w) => h('div', { class: 'card' }, chip('warning', 'warn'), ' ', w.path, h('div', { class: 'snip' }, w.message)))] : null,
-      p.ops.map((o) => [sect(o.path), h('div', { class: 'meta' }, chip('new file', 'ok')), h('pre', {}, o.content)])];
+      p.changes.map((c) => [sect(c.path), h('div', { class: 'meta' }, c.op === 'edit' ? chip('edit', 'accent') : chip('new file', 'ok'), c.stale ? chip('file changed since suggested', 'bad') : null, c.note ? c.note : null), c.diff ? diffBlock(c.diff) : null])];
   },
   async doc(path) {
     const d = await api('/api/doc' + qs({ path }));

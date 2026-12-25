@@ -97,3 +97,14 @@ test('--allow-suggest adds exactly one tool; it saves a pending suggestion and w
   assert.ok(rules.includes('suggestion/exists') && rules.includes('suggestion/path'), rules.join(','));
   assert.equal(JSON.parse(tb(d, 'suggestions', 'list', '--json').out).length, 1, 'only the valid suggestion was saved');
 });
+
+test('tb_suggest can suggest an edit; the workspace file is untouched and the diff is what a person will see', async () => {
+  const d = ws();
+  const edited = '---\ntitle: "Zebra stripes"\ntype: note\nproject: p\ndate: 2026-02-01\nstatus: draft\n---\nedited body\n';
+  const [, r] = await talk(d, [init, call(2, 'tb_suggest', { title: 'Edit the note', files: [{ path: 'projects/p/notes/n.md', content: edited, edit: true }] })], 2, ['--allow-suggest']);
+  assert.equal(payload(r).saved, true);
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync(join(d, 'projects/p/notes/n.md'), 'utf8'), /distinctiveword/, 'untouched');
+  const shown = JSON.parse(tb(d, 'suggestions', 'show', payload(r).id, '--json').out);
+  assert.equal(shown.changes[0].op, 'edit'); assert.match(shown.changes[0].diff, /-distinctiveword here\n\+edited body/);
+});

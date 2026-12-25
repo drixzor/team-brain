@@ -30,6 +30,10 @@ const sugg = suggest(ws, loadConfig(ws), { title: 'Log the Atlas Bikes location 
   { op: 'create', path: `projects/atlas-bikes/meetings/${sd}-location-scout.md`, content: `---\ntitle: "Atlas Bikes — location scout"\ntype: meeting-notes\nproject: atlas-bikes\nclient: "Atlas Bikes"\ndate: ${sd}\nstatus: active\ntags: []\nattendees: [Sam, Lena]\n---\n\n# Atlas Bikes — location scout\n\n## Discussion\n\nThree residential streets scouted. The second has the best light before 10:00 and no through traffic.\n\n## Decisions\n\n- Shoot on the second street.\n\n## Action items\n\n| ID | Task | Assignee | Due | Priority | Status |\n|---|---|---|---|---|---|\n| AI-${sd}-001 | Ask the council about a filming permit | sam | ${new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10)} | high | pending |\n\n\`\`\`yaml\nid: AI-${sd}-001\ntype: action-item\ntitle: "Ask the council about a filming permit"\nstatus: pending\nassignee: sam\ndue: ${new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10)}\npriority: high\nproject: atlas-bikes\nclient: "Atlas Bikes"\nsource-meeting: projects/atlas-bikes/meetings/${sd}-location-scout.md\n\`\`\`\n` },
 ] });
 if (!sugg.ok) throw new Error('demo suggestion refused: ' + JSON.stringify(sugg.problems));
+const noteRel = 'projects/fjord-coffee/notes/shelf-distance-test.md';
+const noteText = readFileSync(join(ws, noteRel), 'utf8');
+const editSugg = suggest(ws, loadConfig(ws), { title: 'Add the foil result to the shelf test', by: 'assistant', ops: [{ op: 'edit', path: noteRel, content: noteText.replace('- Matte black needs a lighter foil to keep contrast.', '- Matte black needs a lighter foil to keep contrast.\n- Confirmed with the printer: a silver foil holds the detail at 6 pt.') }] });
+if (!editSugg.ok) throw new Error('demo edit suggestion refused: ' + JSON.stringify(editSugg.problems));
 
 // 2. a believable git history: each file committed on its own date by a rotating fictional author
 const git = (env, ...a) => execFileSync('git', ['-c', 'commit.gpgsign=false', ...a], { cwd: ws, env: { ...process.env, ...env }, stdio: 'pipe' });
@@ -69,7 +73,8 @@ try {
   await go('doc/' + encodeURIComponent(`projects/fjord-coffee/meetings/${new Date(Date.now() - 9 * 86400000).toISOString().slice(0, 10)}-packaging-call.md`), '.doc table'); await snap(2800, 'ui-doc.png');
   await go('actions', '.aid'); await snap(2600, 'ui-actions.png');
   await go('suggestions', '.card'); await snap(2400, 'ui-suggestions.png');
-  await go('suggestion/' + sugg.suggestion.id, 'pre'); await snap(2800);
+  await go('suggestion/' + editSugg.suggestion.id, '.diff'); await snap(3000, 'ui-suggestion-diff.png');
+  await go('suggestion/' + sugg.suggestion.id, 'pre'); await snap(2400);
   await go('digest', 'h2'); await snap(2800);
   await pg.keyboard.press('Control+k'); await pg.waitForSelector('#pq'); await snap(900);
   await pg.keyboard.type('foil', { delay: 90 }); await pg.waitForSelector('.pr a'); await pg.waitForTimeout(200); await snap(2600, 'ui-search.png');
