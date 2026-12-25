@@ -1,5 +1,5 @@
 // Heavy-asset offload. Git keeps the manifest + thumbnails; rclone moves the bytes.
-//   push: upload with `rclone copyto --immutable` (never overwrites), verify with `rclone check`, record in assets.json
+//   push: look at the remote first, upload only to an empty path (never overwrites), verify with `rclone check`, record in assets.json
 //   pull: `rclone copy --ignore-existing` (never overwrites local files)
 // Any rclone backend works. Nothing here ever deletes, moves or syncs.
 import { spawnSync } from 'node:child_process';
@@ -132,7 +132,7 @@ export async function pushAssets({ root, config, slug, dryRun = false, log = con
   if (fallback) log(`note: no storage_folder in projects/${slug}/README.md, using the slug "${slug}" as the remote folder.`);
 
   const files = listAssets(assetsDir);
-  const summary = { uploaded: [], skipped: [], conflicts: [], held: [], failed: [] };
+  const summary = { uploaded: [], reconciled: [], skipped: [], conflicts: [], held: [], failed: [] };
   const plan = [];
   for (const rel of files) {
     const hit = restrictedName(config, rel);
@@ -157,31 +157,39 @@ export async function pushAssets({ root, config, slug, dryRun = false, log = con
   for (const { rel, key, hash } of plan) {
     const local = join(assetsDir, rel);
     const remote = `${dest}/${rel}`;
-    const up = rclone(['copyto', '--immutable', local, remote], { env });
-    if (up.status !== 0) {
-      const err = (up.stderr || '').trim();
-      if (/immutable/i.test(err)) summary.conflicts.push({ file: rel, reason: 'a different file already exists at that remote path; left untouched.' });
-      else summary.failed.push({ file: rel, reason: err.split('\n').slice(-1)[0] || 'rclone copyto failed' });
-      continue;
-    }
     const tmp = mkdtempSync(join(tmpdir(), 'tb-check-'));
     let verified = false;
+    let alreadyThere = false;
     try {
       const list = join(tmp, 'files.txt');
       writeFileSync(list, rel + '\n');
-      verified = rclone(['check', assetsDir, dest, '--one-way', '--files-from-raw', list], { env }).status === 0;
+      const check = () => rclone(['check', assetsDir, dest, '--one-way', '--files-from-raw', list], { env }).status === 0;
+
+      // Look before writing. `rclone copyto --immutable` does NOT protect an existing file (verified against
+      // rclone 1.60: it overwrites and exits 0), so the remote is inspected first and only an empty path is written.
+      if (check()) { verified = true; alreadyThere = true; } // an identical copy is already there
+      else {
+        const ls = rclone(['lsf', '--files-only', dest, '--files-from-raw', list], { env });
+        const missingDir = ls.status === 3; // rclone: "directory not found"
+        if (ls.status !== 0 && !missingDir) { summary.failed.push({ file: rel, reason: (ls.stderr || '').trim().split('\n').slice(-1)[0] || 'could not list the remote' }); continue; }
+        if (!missingDir && ls.stdout.trim()) { summary.conflicts.push({ file: rel, reason: 'a different file already exists at that remote path; left untouched.' }); continue; }
+        // --ignore-existing is a second layer: if someone creates the file between the look and the write, it is kept.
+        const up = rclone(['copyto', '--ignore-existing', local, remote], { env });
+        if (up.status !== 0) { summary.failed.push({ file: rel, reason: (up.stderr || '').trim().split('\n').slice(-1)[0] || 'rclone copyto failed' }); continue; }
+        verified = check();
+      }
     } finally { rmSync(tmp, { recursive: true, force: true }); }
 
     const record = {
       slug: rel.split('/').pop().replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'asset',
       file: key, remote_path: `${dest.split(':').slice(1).join(':')}/${rel}`, share_url: '',
       size_bytes: statSync(local).size, sha256: hash, thumb: null, tags: [],
-      state: verified ? 'verified' : 'pushed', origin: 'upload', uploaded_by: who,
+      state: verified ? 'verified' : 'pushed', origin: alreadyThere ? 'reconciled' : 'upload', uploaded_by: who,
     };
     const i = manifest.assets.findIndex((a) => a.file === key);
     if (i >= 0) manifest.assets[i] = { ...manifest.assets[i], ...record }; else manifest.assets.push(record);
     writeManifest(manifestFile, manifest); // after every file, so an interrupted run loses nothing
-    summary.uploaded.push({ file: rel, state: record.state });
+    (alreadyThere ? summary.reconciled : summary.uploaded).push({ file: rel, state: record.state });
   }
   return { ...summary, dest, dryRun: false };
 }

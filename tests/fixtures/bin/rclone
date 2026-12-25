@@ -28,6 +28,11 @@ if (cmd === 'lsf' || cmd === 'lsd') {
   const dir = loc(target);
   if (cmd === 'lsd' && target.endsWith(':')) { fs.mkdirSync(ROOT, { recursive: true }); process.exit(0); }
   if (!fs.existsSync(dir)) fail('ERROR : directory not found', 3);
+  const fi = rest.indexOf('--files-from-raw');
+  if (fi >= 0) { // like real rclone: list only the files named in the list that exist
+    fs.readFileSync(rest[fi + 1], 'utf8').split('\n').filter(Boolean).filter((f) => fs.existsSync(path.join(dir, f))).forEach((f) => console.log(f));
+    process.exit(0);
+  }
   fs.readdirSync(dir).forEach((n) => console.log(n));
   process.exit(0);
 }
@@ -42,7 +47,9 @@ if (cmd === 'deletefile') { fs.rmSync(loc(positional(rest, VALUE)[0])); process.
 if (cmd === 'copyto') {
   const [src, dst] = positional(rest, VALUE);
   const d = loc(dst);
-  if (fs.existsSync(d) && !same(src, d)) fail('ERROR : immutable file modified');
+  // Faithful to real rclone (checked against v1.60): `copyto --immutable` does NOT protect an existing
+  // file; only --ignore-existing does. tb must therefore never rely on --immutable for safety.
+  if (rest.includes('--ignore-existing') && fs.existsSync(d)) process.exit(0);
   fs.mkdirSync(path.dirname(d), { recursive: true });
   fs.copyFileSync(src, d);
   process.exit(0);

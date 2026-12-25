@@ -162,8 +162,9 @@ switch (cmd) {
       } else {
         const r = await pushAssets({ root, config, slug, dryRun: !!flags['dry-run'] });
         console.log(`\nDestination: ${cyan(r.dest)}`);
-        console.log(`Uploaded ${r.uploaded?.length ?? 0}, skipped ${r.skipped.length} (already verified), conflicts ${r.conflicts.length}, held back ${r.held.length}, failed ${r.failed.length}${r.dryRun ? '  [dry run: nothing uploaded]' : ''}`);
+        console.log(`Uploaded ${r.uploaded?.length ?? 0}${r.reconciled?.length ? `, already there ${r.reconciled.length}` : ''}, skipped ${r.skipped.length} (already verified), conflicts ${r.conflicts.length}, held back ${r.held.length}, failed ${r.failed.length}${r.dryRun ? '  [dry run: nothing uploaded]' : ''}`);
         for (const x of r.uploaded ?? []) console.log(`  ${OK} uploaded ${x.file}  ${dim(`(${x.state})`)}`);
+        for (const x of r.reconciled ?? []) console.log(`  ${OK} found    ${x.file}  ${dim('(identical copy already on the remote, recorded)')}`);
         for (const x of r.held) console.log(yellow(`  held     ${x.file}  (${x.reason})`));
         for (const x of r.conflicts) console.log(yellow(`  conflict ${x.file}  (${x.reason})`));
         for (const x of r.failed) console.log(red(`  FAILED   ${x.file}  (${x.reason})`));

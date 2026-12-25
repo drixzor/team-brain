@@ -85,6 +85,30 @@ test('assets push: uploads, verifies, records; second push skips; changed file i
   assert.equal(readFileSync(join(remote, 'Projects/one/assets/hero.psd'), 'utf8'), 'v1', 'remote copy untouched');
 });
 
+test('assets push never overwrites a different file that is already on the remote', { skip }, () => {
+  const d = makeWorkspace();
+  const remote = remoteDir();
+  tb(d, 'new-project', 'one');
+  write(remote, 'Projects/one/assets/hero.psd', 'SOMEONE ELSES FILE');
+  write(d, 'projects/one/assets/hero.psd', 'mine');
+  const r = tbEnv(d, fakeRclone(remote), 'assets', 'push', 'one');
+  assert.match(r.out, /conflicts 1/);
+  assert.equal(readFileSync(join(remote, 'Projects/one/assets/hero.psd'), 'utf8'), 'SOMEONE ELSES FILE');
+  assert.equal(JSON.parse(readFileSync(join(d, 'projects/one/assets/assets.json'), 'utf8')).assets.length, 0, 'nothing recorded for a file we did not upload');
+});
+
+test('assets push records an identical file that is already on the remote without re-uploading', { skip }, () => {
+  const d = makeWorkspace();
+  const remote = remoteDir();
+  tb(d, 'new-project', 'one');
+  write(remote, 'Projects/one/assets/hero.psd', 'same bytes');
+  write(d, 'projects/one/assets/hero.psd', 'same bytes');
+  const r = tbEnv(d, fakeRclone(remote), 'assets', 'push', 'one');
+  assert.match(r.out, /already there 1/);
+  const rec = JSON.parse(readFileSync(join(d, 'projects/one/assets/assets.json'), 'utf8')).assets[0];
+  assert.deepEqual([rec.state, rec.origin], ['verified', 'reconciled']);
+});
+
 test('assets push honours storage_folder from the project README', { skip }, () => {
   const d = makeWorkspace();
   const remote = remoteDir();

@@ -98,9 +98,10 @@ rejected, network, wrong bucket) and how to fix it. Provider-by-provider setup f
 Cloudflare R2, Google Drive, Dropbox, OneDrive, Nextcloud, SFTP and local folders:
 [`docs/STORAGE-PROVIDERS.md`](docs/STORAGE-PROVIDERS.md).
 
-Pushes are safe by design: uploads use `copyto --immutable` (a different file at the same remote path is
-never overwritten), every file is verified before it is recorded, nothing is ever `sync`ed, `tb assets` never deletes anything, and a
-file that changed after it was verified is reported as a conflict instead of silently replaced.
+Pushes are safe by design: `tb` looks at the remote before writing and only uploads to an empty path (a
+different file at the same remote path is reported as a conflict and never overwritten), every file is
+verified before it is recorded, nothing is ever `sync`ed, `tb assets` never deletes anything, and a file that
+changed after it was verified is reported as a conflict instead of silently replaced.
 
 <p align="center">
   <img src="docs/assets/screenshots/assets-push.png" alt="tb assets status, then tb assets push uploading three heavy files and recording them as verified" width="680">

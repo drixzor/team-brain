@@ -26,7 +26,10 @@ or a plain local/network folder.
    cannot be committed by accident.
 2. **Push**: tell your AI tool "push assets for {project}", or run
    `node tools/tb.mjs assets push {project}` (add `--dry-run` to see the plan). For each file:
-   - **upload** with `rclone copyto --immutable`: never overwrites a different remote file;
+   - **look first**: if a different file already sits at that remote path it is reported as a conflict and
+     left untouched; an identical one is simply recorded. Only an empty path is written, with
+     `rclone copyto --ignore-existing` as a second layer. (rclone's `--immutable` flag is deliberately not
+     relied on: it does not protect single files on all versions);
    - **verify** with `rclone check`: only then is it recorded `state: verified`;
    - **record** it in `projects/{project}/assets/assets.json` (path, size, SHA-256, who, when).
 3. **Commit** the manifest and any thumbnails.
@@ -37,7 +40,7 @@ what is recorded versus still waiting.
 
 ### Safety properties
 
-- Nothing is ever deleted, moved or `sync`ed. Only `copyto` and `copy`. The single exception is
+- Nothing is ever deleted, moved or `sync`ed. Only `copyto --ignore-existing` and `copy --ignore-existing`. The single exception is
   `tb storage test --write`, which removes the one probe file it just created.
 - A file that changed locally after it was verified is **not** re-uploaded over the remote copy;
   it is reported as a conflict. Rename it to upload it as a new asset.

@@ -145,7 +145,7 @@ Top level: `project` (slug) and `assets` (list, sorted by `file`).
 | `thumb` | In-repo thumbnail path, or `null` |
 | `tags` | List |
 | `state` | `recorded` (a record exists, no proof of upload) \| `pushed` (upload reported success) \| `verified` (`rclone check` confirmed the remote copy matches) \| `missing` (a check could not find it) |
-| `origin` | `upload` \| `manual` |
+| `origin` | `upload` (this tool uploaded it) \| `reconciled` (an identical copy was already on the remote) \| `manual` (written by hand) |
 | `uploaded_by` | Who ran the upload |
 
 `verified` is as strong as the backend's checksums allow: rclone compares hashes when the
