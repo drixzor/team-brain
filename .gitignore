@@ -5,6 +5,9 @@
 
 # dependencies / OS / editors
 node_modules/
+
+# team-brain local state (pending suggestions): never shared
+.team-brain/
 .DS_Store
 Thumbs.db
 *.log

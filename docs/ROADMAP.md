@@ -28,7 +28,7 @@ Done and tested:
 - Vertical packs (agency, consulting, law, research) with contract tests.
 - A read-only local web UI (`tb ui`): dashboard, projects, action items, digest, search; localhost-only. See `UI.md`.
 - Offline exports (ICS, CSV, Markdown, JSON, GitHub issue payloads) and a weekly digest.
-- A conformance suite with seven scenarios, graders verified both ways, and a runner for any agent CLI.
+- A conformance suite with seven scenarios (eight in v0.3), graders verified both ways, and a runner for any agent CLI.
 - CI on Linux, macOS and Windows, Node 20 and 22, with real rclone.
 
 Known gaps, stated plainly:
@@ -41,7 +41,16 @@ Known gaps, stated plainly:
 
 Deferred from the original v0.2 sketch: a daily standup page, `storage_health` as an MCP tool.
 
-## v0.3: safe writes
+## v0.3: safe writes (started)
+
+**Done:** suggest and approve for **new** files (`tb suggest`, `tb suggestions`, the opt-in `tb_suggest` MCP tool, a
+read-only Suggestions page, the `suggest-dont-approve` conformance scenario). See [`APPROVALS.md`](APPROVALS.md).
+
+**Still ahead:** suggested *edits* to existing files with an exact diff and undo, approving from the web UI
+(needs a write endpoint with CSRF and DNS-rebinding protection), a "push my work" flow, and a read-only team view
+that masks restricted material.
+
+Original sketch:
 
 "Push my work" (commit, rebase, push with guardrails). Agent-proposed changes as **action cards**
 with an exact diff, apply and undo; nothing is written until a human approves. Roles: a read-only

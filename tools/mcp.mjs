@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 // team-brain MCP server: read-only search and overview of a workspace over stdio (JSON-RPC 2.0, one message per line).
-// Zero dependencies. It never writes, never calls a model, and never serves restricted files (see tools/lib/index.mjs).
+// Zero dependencies. By default it never writes, never calls a model, and never serves restricted files (see tools/lib/index.mjs).
+// Opt in with --allow-suggest to add ONE extra tool, tb_suggest, which saves a pending suggestion (new markdown files) in
+// .team-brain/suggestions/ for a person to approve in a terminal. It still cannot change the workspace itself.
 //   node tools/mcp.mjs [--root <workspace>]     (or: node tools/tb.mjs mcp)
 import { createInterface } from 'node:readline';
 import { resolve } from 'node:path';
 import { findRoot, loadConfig } from './lib/config.mjs';
+import { suggest } from './lib/suggestions.mjs';
 import { buildIndex, search, listProjects, projectOverview, openActions, recent, readDoc } from './lib/index.mjs';
 
-const SERVER = { name: 'team-brain', version: '0.2.0' };
+const SERVER = { name: 'team-brain', version: '0.3.0' };
 const PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
 const argv = process.argv.slice(2);
@@ -41,6 +44,19 @@ const TOOLS = [
 ];
 for (const t of TOOLS) t.annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
+const ALLOW_SUGGEST = argv.includes('--allow-suggest');
+if (ALLOW_SUGGEST) {
+  TOOLS.push({ name: 'tb_suggest', description: 'Suggest NEW markdown files for a person to review and approve. Nothing is written to the workspace: the suggestion is saved as pending and a person approves it in a terminal (tb suggestions approve <id>). Only new .md files inside the checked folders; never overwrites. Follow AGENTS.md for names, front-matter and action-item ids (tb next-id). If it returns problems, fix them and suggest again. Never try to approve your own suggestion.',
+    inputSchema: { type: 'object', properties: { title: str('One line saying what this adds.'), files: { type: 'array', description: 'The new files to add.', items: { type: 'object', properties: { path: str('Workspace-relative path, e.g. projects/acme-example/meetings/2026-02-01-review.md'), content: str('The full file content, starting with front-matter.') }, required: ['path', 'content'] } } }, required: ['title', 'files'] },
+    run: (a) => {
+      if (!Array.isArray(a.files)) return { error: 'files must be a list of { path, content }.' };
+      const r = suggest(root, config, { title: a.title, by: 'mcp client', ops: a.files.map((f) => ({ op: 'create', path: f?.path, content: f?.content })) });
+      if (!r.ok) return { error: 'The suggestion was not saved. Fix these problems and suggest again.', problems: r.problems };
+      return { saved: true, id: r.suggestion.id, digest: r.suggestion.digest.slice(0, 12), files: r.suggestion.ops.map((o) => o.path), warnings: r.problems, next: `Nothing has been written. Ask a person to review it with "tb suggestions show ${r.suggestion.id}" and approve it in a terminal.` };
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } });
+}
+
 const send = (m) => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...m }) + '\n');
 const reply = (id, result) => send({ id, result });
 const fail = (id, code, message) => send({ id, error: { code, message } });
@@ -69,7 +85,7 @@ function handle(msg) {
         protocolVersion: PROTOCOLS.includes(wanted) ? wanted : PROTOCOLS[0],
         capabilities: { tools: { listChanged: false } },
         serverInfo: SERVER,
-        instructions: `Read-only index of the "${config.workspace.name}" team-brain workspace. Search with tb_search, list projects with tb_projects, open items with tb_actions. To change anything, edit the files (see AGENTS.md); this server never writes.`,
+        instructions: `Read-only index of the "${config.workspace.name}" team-brain workspace. Search with tb_search, list projects with tb_projects, open items with tb_actions. ${ALLOW_SUGGEST ? 'To add files, use tb_suggest: a person approves it; nothing is written until then. You cannot approve it yourself. To change existing files, edit them directly (see AGENTS.md).' : 'To change anything, edit the files (see AGENTS.md); this server never writes.'}`,
       });
     }
     case 'ping': return isRequest && reply(id, {});

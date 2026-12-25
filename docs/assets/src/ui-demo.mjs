@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync, readFileSync, readdirSync, statSync
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync, spawn } from 'node:child_process';
 
 const require = createRequire(import.meta.url);
@@ -22,11 +22,20 @@ execFileSync(process.execPath, [join(HERE, 'showcase.mjs'), ws], { stdio: 'inher
 // the tool's own docs would otherwise show up in search results; the demo should only contain the fictional work
 rmSync(join(ws, 'docs'), { recursive: true, force: true });
 
+// a pending suggestion, made with the real library, so the Suggestions page has something to show
+const { suggest } = await import(pathToFileURL(join(HERE, '..', '..', '..', 'tools', 'lib', 'suggestions.mjs')).href);
+const { loadConfig } = await import(pathToFileURL(join(HERE, '..', '..', '..', 'tools', 'lib', 'config.mjs')).href);
+const sd = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+const sugg = suggest(ws, loadConfig(ws), { title: 'Log the Atlas Bikes location scout', by: 'assistant', ops: [
+  { op: 'create', path: `projects/atlas-bikes/meetings/${sd}-location-scout.md`, content: `---\ntitle: "Atlas Bikes — location scout"\ntype: meeting-notes\nproject: atlas-bikes\nclient: "Atlas Bikes"\ndate: ${sd}\nstatus: active\ntags: []\nattendees: [Sam, Lena]\n---\n\n# Atlas Bikes — location scout\n\n## Discussion\n\nThree residential streets scouted. The second has the best light before 10:00 and no through traffic.\n\n## Decisions\n\n- Shoot on the second street.\n\n## Action items\n\n| ID | Task | Assignee | Due | Priority | Status |\n|---|---|---|---|---|---|\n| AI-${sd}-001 | Ask the council about a filming permit | sam | ${new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10)} | high | pending |\n\n\`\`\`yaml\nid: AI-${sd}-001\ntype: action-item\ntitle: "Ask the council about a filming permit"\nstatus: pending\nassignee: sam\ndue: ${new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10)}\npriority: high\nproject: atlas-bikes\nclient: "Atlas Bikes"\nsource-meeting: projects/atlas-bikes/meetings/${sd}-location-scout.md\n\`\`\`\n` },
+] });
+if (!sugg.ok) throw new Error('demo suggestion refused: ' + JSON.stringify(sugg.problems));
+
 // 2. a believable git history: each file committed on its own date by a rotating fictional author
 const git = (env, ...a) => execFileSync('git', ['-c', 'commit.gpgsign=false', ...a], { cwd: ws, env: { ...process.env, ...env }, stdio: 'pipe' });
 git({}, 'init', '-q', '-b', 'main');
 const people = ['Lena Hart', 'Priya Nair', 'Alex Morgan'];
-const walk = (d) => readdirSync(d).flatMap((n) => (n === '.git' ? [] : statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]));
+const walk = (d) => readdirSync(d).flatMap((n) => (n === '.git' || n === '.team-brain' ? [] : statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]));
 const rel = (f) => f.slice(ws.length + 1).split('\\').join('/');
 const files = walk(ws).map(rel);
 const dateOf = (f) => (/^projects\/.+\/(?:meetings\/)?(\d{4}-\d{2}-\d{2})-/.exec(f)?.[1]) ?? (f.startsWith('projects/') ? /^date: (\d{4}-\d{2}-\d{2})/m.exec(readFileSync(join(ws, f), 'utf8'))?.[1] : null);
@@ -59,6 +68,8 @@ try {
   await pg.evaluate(() => window.scrollTo(0, 560)); await pg.waitForTimeout(200); await snap(2000);
   await go('doc/' + encodeURIComponent(`projects/fjord-coffee/meetings/${new Date(Date.now() - 9 * 86400000).toISOString().slice(0, 10)}-packaging-call.md`), '.doc table'); await snap(2800, 'ui-doc.png');
   await go('actions', '.aid'); await snap(2600, 'ui-actions.png');
+  await go('suggestions', '.card'); await snap(2400, 'ui-suggestions.png');
+  await go('suggestion/' + sugg.suggestion.id, 'pre'); await snap(2800);
   await go('digest', 'h2'); await snap(2800);
   await pg.keyboard.press('Control+k'); await pg.waitForSelector('#pq'); await snap(900);
   await pg.keyboard.type('foil', { delay: 90 }); await pg.waitForSelector('.pr a'); await pg.waitForTimeout(200); await snap(2600, 'ui-search.png');

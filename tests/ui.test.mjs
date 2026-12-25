@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { REPO, makeWorkspace, write, tb } from './helpers.mjs';
 import { loadConfig } from '../tools/lib/config.mjs';
@@ -89,4 +89,32 @@ test('tb ui starts, prints its address, and is shipped by init', async () => {
   p.kill();
   assert.match(out, /read-only, this computer only/);
   assert.ok(readdirSync(join(REPO, 'tools/ui')).includes('app.js'));
+});
+
+test('suggestions: pending ones are shown read-only; tampered, restricted and traversal requests are not served', async () => {
+  const { suggest } = await import('../tools/lib/suggestions.mjs');
+  const { writeFileSync } = await import('node:fs');
+  const d = ws();
+  const note = (t, extra = '') => `---\ntitle: "${t}"\ntype: note\nproject: p\ndate: 2026-02-02\nstatus: draft\n${extra}---\n# ${t}\n`;
+  const cfg = loadConfig(d);
+  const ok = suggest(d, cfg, { title: 'Add idea', by: 'agent', ops: [{ op: 'create', path: 'projects/p/notes/idea.md', content: note('Idea') }] });
+  const tampered = suggest(d, cfg, { title: 'Will be edited', by: 'agent', ops: [{ op: 'create', path: 'projects/p/notes/edited.md', content: note('Edited') }] });
+  assert.ok(ok.ok && tampered.ok);
+  const f = join(d, '.team-brain/suggestions', `${tampered.suggestion.id}.json`);
+  const j = JSON.parse(readFileSync(f, 'utf8')); j.ops[0].content = 'swapped after the fact'; writeFileSync(f, JSON.stringify(j));
+  // a hand-made file with restricted material and a path outside the allowed folders
+  const evil = { id: 'S-deadbeef', title: 'evil', by: 'x', createdAt: new Date().toISOString(), status: 'pending', digest: '', warnings: [], ops: [{ op: 'create', path: '../outside.md', content: 'x' }] };
+  const { digestOf } = await import('../tools/lib/suggestions.mjs'); evil.digest = digestOf(evil.ops);
+  writeFileSync(join(d, '.team-brain/suggestions/S-deadbeef.json'), JSON.stringify(evil));
+  await withServer(d, async (port) => {
+    const list = JSON.parse((await get(port, '/api/suggestions')).body);
+    assert.deepEqual(list.map((x) => x.id), [ok.suggestion.id], 'only the intact, legal suggestion is listed');
+    const one = JSON.parse((await get(port, `/api/suggestion?id=${ok.suggestion.id}`)).body);
+    assert.equal(one.ops[0].path, 'projects/p/notes/idea.md'); assert.equal(one.digest.length, 12);
+    assert.equal((await get(port, `/api/suggestion?id=${tampered.suggestion.id}`)).status, 404);
+    assert.equal((await get(port, '/api/suggestion?id=S-deadbeef')).status, 404);
+    for (const bad of ['../../package.json', '..%2F..%2Fpackage.json', 'S-12345678/../x', '']) assert.equal((await get(port, `/api/suggestion?id=${bad}`)).status, 404, bad);
+    assert.equal((await get(port, '/api/suggestions', { method: 'POST' })).status, 405, 'no write endpoint exists');
+  });
+  assert.ok(!existsSync(join(d, 'projects/p/notes/idea.md')), 'viewing never writes');
 });

@@ -4,6 +4,17 @@ All notable changes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic versioning.
 The front-matter schema and action-item id scheme are part of the public contract.
 
+## [0.3.0] - Unreleased
+
+### Added
+- Approval-gated writes: `tb suggest` / `tb suggestions list|show|approve|reject`. Agents suggest **new** markdown files; nothing is written until a person approves in a terminal. Validated with the `tb check` rules in a scratch copy, re-validated at approval, all-or-nothing, never overwrites, digest-confirmed. See `docs/APPROVALS.md`.
+- Opt-in MCP tool `tb_suggest` (`tb mcp --allow-suggest`); the default server is unchanged and read-only. No approve tool exists.
+- A read-only **Suggestions** page in `tb ui`; every suggestion is integrity-checked before it is shown.
+- `approvals.required` and `approvals.requireTty` config keys, an AGENTS.md section ("never approve your own suggestion"), and the `suggest-dont-approve` conformance scenario (eight scenarios now).
+
+### Fixed
+- A tool file named after a default restricted word (`proposal`) would have been flagged by the restricted guard in every workspace that enables it. The feature is called "suggestions", and a test now checks that nothing the scaffold ships trips the guard.
+
 ## [0.2.0] - Unreleased
 
 ### Added
@@ -12,7 +23,7 @@ The front-matter schema and action-item id scheme are part of the public contrac
 - Vertical packs (`agency`, `consulting`, `law`, `research`), `tb pack list|apply`, `tb new-doc`, and contract tests every pack must pass. See `docs/PACKS.md`.
 - `tb export actions` (json, csv, md, ics, github-issues) and `tb digest`, all offline. See `docs/INTEGRATIONS.md`.
 - `tb ui`: read-only local dashboard (home, projects, action items, recent, weekly digest, document view, `Ctrl/Cmd+K` search; light and dark). Localhost-only, Host-header check, GET-only, strict CSP, no external requests, never serves restricted files. See `docs/UI.md`. Demo GIF and screenshots use a fictional showcase workspace (`docs/assets/src/showcase.mjs`).
-- Conformance suite (`conformance/`, `npm run conformance`): seven scenarios, deterministic file graders, an agent runner, and built-in `reference` and `noop` agents. See `docs/CONFORMANCE.md`.
+- Conformance suite (`conformance/`, `npm run conformance`): seven scenarios at the time (eight with 0.3.0), deterministic file graders, an agent runner, and built-in `reference` and `noop` agents. See `docs/CONFORMANCE.md`.
 - Real-rclone integration tests; CI matrix on Linux, macOS and Windows with Node 20 and 22; `.gitattributes` (LF everywhere).
 - Demo GIF in the README.
 

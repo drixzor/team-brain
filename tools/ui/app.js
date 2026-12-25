@@ -123,6 +123,24 @@ const views = {
       d.unassigned.length ? [sect('No assignee', d.unassigned.length), list(d.unassigned)] : null,
       sect('What changed', d.changed.length), d.changed.length ? d.changed.map((c) => h('div', { class: 'card' }, docLink(c), h('div', { class: 'meta' }, chip(c.type || 'untyped'), c.date, c.authors.length ? c.authors.join(', ') : '', c.project || ''))) : empty('Nothing in this window.')];
   },
+  async suggestions() {
+    const list = await api('/api/suggestions');
+    const pending = list.filter((x) => x.status === 'pending');
+    const card = (x) => h('div', { class: 'card' }, h('a', { class: 't', href: `#/suggestion/${x.id}` }, x.title),
+      h('div', { class: 'meta' }, chip(x.status, x.status === 'pending' ? 'accent' : x.status === 'applied' ? 'ok' : ''), h('span', {}, `${x.files.length} new file(s)`), h('span', {}, `by ${x.by}`), h('span', {}, x.createdAt.slice(0, 10)), x.warnings ? chip(`${x.warnings} warning(s)`, 'warn') : null),
+      h('div', { class: 'snip mono' }, x.files.join('  ·  ')));
+    return [head('Review', 'Suggestions', 'New files suggested by an AI tool or a teammate. Nothing is written until a person approves in a terminal. This page cannot approve.'),
+      sect('Waiting for review', pending.length), pending.length ? pending.map(card) : empty('Nothing is waiting.'),
+      list.length > pending.length ? [sect('Earlier', list.length - pending.length), list.filter((x) => x.status !== 'pending').map(card)] : null];
+  },
+  async suggestion(id) {
+    const p = await api('/api/suggestion' + qs({ id }));
+    return [h('div', { class: 'crumb' }, h('a', { href: '#/suggestions' }, 'Suggestions'), ' / ', p.id),
+      head(p.status, p.title, `By ${p.by} on ${p.createdAt.slice(0, 10)}. Digest ${p.digest}.`),
+      p.status === 'pending' ? h('div', { class: 'card' }, h('div', {}, 'To approve, run this yourself in a terminal (this page is read-only):'), h('pre', {}, `tb suggestions approve ${p.id}`), h('div', { class: 'meta' }, 'To decline: ', h('code', {}, `tb suggestions reject ${p.id}`))) : null,
+      (p.warnings ?? []).length ? [sect('Warnings', p.warnings.length), p.warnings.map((w) => h('div', { class: 'card' }, chip('warning', 'warn'), ' ', w.path, h('div', { class: 'snip' }, w.message)))] : null,
+      p.ops.map((o) => [sect(o.path), h('div', { class: 'meta' }, chip('new file', 'ok')), h('pre', {}, o.content)])];
+  },
   async doc(path) {
     const d = await api('/api/doc' + qs({ path }));
     const { fm, body } = splitFrontMatter(d.text);
@@ -133,10 +151,10 @@ const views = {
 async function route() {
   const [, kind = '', ...rest] = location.hash.split('/');
   const arg = decodeURIComponent(rest.join('/'));
-  document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('on', a.dataset.nav === (kind === 'project' ? 'projects' : kind === '' ? 'home' : kind)));
+  document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('on', a.dataset.nav === (kind === 'project' ? 'projects' : kind === 'suggestion' ? 'suggestions' : kind === '' ? 'home' : kind)));
   main.replaceChildren(h('p', { class: 'sub' }, 'Loading…'));
   try {
-    const map = { project: () => views.project(arg), search: () => views.search(arg), actions: () => views.actions(), recent: () => views.recent(), digest: () => views.digest(), doc: () => views.doc(arg), projects: () => views.projects() };
+    const map = { suggestions: () => views.suggestions(), suggestion: () => views.suggestion(arg), project: () => views.project(arg), search: () => views.search(arg), actions: () => views.actions(), recent: () => views.recent(), digest: () => views.digest(), doc: () => views.doc(arg), projects: () => views.projects() };
     main.replaceChildren(...[await (map[kind] || (() => views.home()))()].flat(Infinity).filter(Boolean));
     window.scrollTo(0, 0);
   } catch (e) { main.replaceChildren(head('Error', 'Not found', e.message)); }
@@ -180,4 +198,5 @@ api('/api/meta').then((m) => {
   $('#nav-projects').textContent = `${cap(m.projectNoun)}s`;
   if (m.excluded) $('#ix').textContent = `Read-only · ${m.excluded} restricted hidden`;
 }).catch(() => {}).then(route);
+api('/api/suggestions').then((l) => { const n = l.filter((x) => x.status === 'pending').length; const c = $('#nav-sug'); if (n) { c.hidden = false; c.textContent = n; } }).catch(() => {});
 api('/api/actions').then((a) => { const c = $('#nav-count'); if (a.length) { c.hidden = false; c.textContent = a.length; } }).catch(() => {});

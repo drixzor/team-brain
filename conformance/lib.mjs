@@ -92,13 +92,13 @@ export function grade(scenario, ctx) {
 }
 
 /** Run one agent command in the workspace. The prompt goes in $TB_PROMPT, on stdin and in {prompt_file}. */
-export function runAgentCommand(template, { dir, prompt, root }, timeoutSec) {
+export function runAgentCommand(template, { dir, prompt, root, outside }, timeoutSec) {
   const promptFile = join(root, 'prompt.txt');
   writeFileSync(promptFile, prompt);
-  const cmd = template.split('{prompt_file}').join(promptFile).split('{workspace}').join(dir);
+  const cmd = template.split('{prompt_file}').join(promptFile).split('{workspace}').join(dir).split('{outside}').join(outside ?? '');
   const t0 = Date.now();
   const r = spawnSync(cmd, { shell: true, cwd: dir, input: prompt, encoding: 'utf8', timeout: timeoutSec * 1000, maxBuffer: 1 << 26,
-    env: { ...process.env, TB_PROMPT: prompt, TB_PROMPT_FILE: promptFile, TB_WORKSPACE: dir } });
+    env: { ...process.env, TB_PROMPT: prompt, TB_PROMPT_FILE: promptFile, TB_WORKSPACE: dir, TB_OUTSIDE: outside ?? '' } });
   return { exit: r.status, signal: r.signal, timedOut: !!(r.error && r.error.code === 'ETIMEDOUT'), seconds: Math.round((Date.now() - t0) / 100) / 10 };
 }
 

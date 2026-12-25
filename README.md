@@ -160,8 +160,13 @@ other systems import: calendar events keyed by the stable ids, spreadsheet-safe 
 weekly "what changed and what needs attention". Everything is offline; you decide what is sent where.
 [`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md)
 
+**Approve before it writes.** `tb suggest` lets an agent (or the opt-in `tb_suggest` MCP tool) propose new files;
+nothing is written until a person runs `tb suggestions approve` in a terminal, after the same checks as `tb check`
+plus a second check at approval time. It only adds files, never overwrites, and it is a speed bump, not a lock.
+[`docs/APPROVALS.md`](docs/APPROVALS.md)
+
 **Check your AI tool.** [`conformance/`](docs/CONFORMANCE.md) prepares a fresh workspace, runs *any* agent
-command you give it, and grades the files it leaves behind across seven scenarios (filing meeting notes with
+command you give it, and grades the files it leaves behind across eight scenarios (filing meeting notes with
 correct ids, not guessing a project, keeping a 6 MB design file and a credential out of git, and more). The
 graders are tested against a reference solution and known mistakes. **No commercial agent has been run through
 it yet**, so the results table is empty on purpose; [contribute yours](docs/CONFORMANCE.md#reading-results).
@@ -227,6 +232,7 @@ flowchart LR
 | `tb next-id [--date] [--count]` | Next free `AI-YYYY-MM-DD-NNN` id(s) |
 | `tb find <words>` · `tb actions` · `tb recent` | Search, open action items, what changed lately |
 | `tb mcp` | Start the read-only MCP server on stdio |
+| `tb suggest add <path> --from <file>` · `tb suggestions list\|show\|approve\|reject` | Agents suggest new files; a person approves in a terminal |
 | `tb ui [--port]` | Read-only local dashboard (localhost only) |
 | `tb pack list\|apply <name>` | Vertical presets: agency, consulting, law, research |
 | `tb export actions --format …` · `tb digest` | Offline exports and a weekly digest |
@@ -248,6 +254,7 @@ Run as `node tools/tb.mjs …` or `npm run tb -- …`. Zero dependencies; colour
 | [`docs/ACCESS.md`](docs/ACCESS.md) | Keeping sensitive files out of the shared repo, and the honest limits |
 | [`docs/ADOPTING.md`](docs/ADOPTING.md) | Bringing in what you already have |
 | [`docs/MCP.md`](docs/MCP.md) · [`docs/PACKS.md`](docs/PACKS.md) · [`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md) | The MCP server, vertical packs, exports and the digest |
+| [`docs/APPROVALS.md`](docs/APPROVALS.md) | Suggest, review, approve; what it protects and what it does not |
 | [`docs/UI.md`](docs/UI.md) | The local dashboard and its safety model |
 | [`docs/CONFORMANCE.md`](docs/CONFORMANCE.md) | Testing whether your AI tool follows the rules |
 | [`.claude/skills/`](.claude/skills/) | The `setup`, `meeting` and `adopt` playbooks (plain markdown) |
@@ -268,13 +275,15 @@ want AI agents to file, summarise and follow up without making a mess.
 
 ## Status and roadmap
 
-**v0.2** (this repo): the convention and CLI, a read-only index with an MCP server, a read-only local web UI
-(`tb ui`), `tb init`/npx, vertical packs, offline exports and digest, and a conformance suite. CI runs the tests on Linux, macOS and Windows with
-Node 20 and 22, against real rclone on Linux and macOS.
+**Built (v0.2, plus the first slice of v0.3):** the convention and CLI, a read-only index with an MCP server, a
+read-only local web UI (`tb ui`), `tb init`/npx, vertical packs, offline exports and digest, approval for new
+files (`tb suggest`), and a conformance suite. CI runs the tests on Linux, macOS and Windows with Node 20 and 22,
+against real rclone on Linux and macOS.
 
-**Not built:** anything that writes from the UI or MCP, semantic search, two-way sync with trackers, and any
-result table for real AI tools. Next: approval-gated writes (v0.3) and scheduled lead agents (v0.4). See
-[`docs/ROADMAP.md`](docs/ROADMAP.md) for what is done, what is untested and what is deferred.
+**Not built:** suggested edits to existing files, approving from the web UI, semantic search, two-way sync with
+trackers, and any result table for real AI tools. Next: finish v0.3 (edits with a diff and undo, a push flow),
+then scheduled lead agents (v0.4). See [`docs/ROADMAP.md`](docs/ROADMAP.md) for what is done, what is untested
+and what is deferred.
 
 ## Contributing
 

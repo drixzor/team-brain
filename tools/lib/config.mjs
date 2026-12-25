@@ -6,6 +6,7 @@ export const DEFAULTS = {
   workspace: { name: 'My Workspace', projectNoun: 'project', counterpartyNoun: 'client' },
   conventions: { idPrefix: 'AI', maxFileSizeMB: 5, checkPaths: ['projects', 'docs'] },
   storage: { remote: 'team-storage', basePath: 'Projects', assetsSubfolder: 'assets' },
+  approvals: { required: false, requireTty: true },
   restricted: {
     enabled: false,
     nameWords: ['proposal', 'quotation', 'quote', 'offer', 'pricing', 'invoice', 'agreement', 'contract', 'budget', 'payroll', 'salary', 'receipt', 'retainer', 'revenue', 'nda'],

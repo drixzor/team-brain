@@ -76,3 +76,19 @@ test('init ships the MCP client configs and the server', () => {
   assert.equal(JSON.parse(readFileSync(join(d, '.mcp.json'), 'utf8')).mcpServers['team-brain'].args[0], 'tools/mcp.mjs');
   assert.equal(JSON.parse(readFileSync(join(d, '.gemini/settings.json'), 'utf8')).mcpServers['team-brain'].command, 'node');
 });
+
+test('nothing the scaffold ships trips the restricted-name guard it also ships', async () => {
+  // Regression: a tool file named after a default restricted word would be flagged in every workspace that turns the guard on.
+  const { mkdtempSync, readFileSync: rf, writeFileSync: wf } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join: j } = await import('node:path');
+  const { initWorkspace } = await import('../tools/lib/init.mjs');
+  const { tb } = await import('./helpers.mjs');
+  const d = j(mkdtempSync(j(tmpdir(), 'tb-names-')), 'w');
+  initWorkspace(d, { name: 'Names', example: true, git: false });
+  const cfgFile = j(d, 'team-brain.config.json');
+  const cfg = JSON.parse(rf(cfgFile, 'utf8')); cfg.restricted = { ...(cfg.restricted ?? {}), enabled: true }; wf(cfgFile, JSON.stringify(cfg, null, 2));
+  const res = JSON.parse(tb(d, 'check', '--json').out);
+  const hits = res.violations.filter((v) => v.rule === 'restricted/name');
+  assert.deepEqual(hits.map((v) => v.file), [], 'shipped files must not contain a default restricted word in their name');
+});

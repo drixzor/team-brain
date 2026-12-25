@@ -97,6 +97,19 @@ When the user pastes raw meeting notes, **write a file; do not print the notes b
 
 The `meeting` playbook (`.claude/skills/meeting/SKILL.md`) packages this workflow.
 
+## Suggestions and approvals
+
+Some teams want a person to approve what an AI writes. Two rules, always:
+
+- **Never run `tb suggestions approve` or `tb suggestions reject`**, and never edit files in
+  `.team-brain/`. Approving is for a person at a terminal. If you cannot get something approved, say so.
+- If `approvals.required` is `true` in `team-brain.config.json`, **do not create new files directly.** Suggest
+  them instead: `tb suggest add <path> --from <file>` (or `tb suggest --spec <file>` for several files, or the
+  `tb_suggest` tool if your client has it). Nothing is written until a person approves. Write the full file
+  exactly as you would have (path, front-matter, action-item ids from `tb next-id`); if the command prints
+  problems, fix them and suggest again. Reply with the suggestion id and what it contains. Suggestions only
+  add new `.md` files: to change an existing file, say what you would change and ask.
+
 ## Playbooks
 
 `.claude/skills/<name>/SKILL.md` (`setup`, `meeting`, `adopt`) are plain-markdown playbooks.

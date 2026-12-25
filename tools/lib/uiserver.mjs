@@ -7,6 +7,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildIndex, search, listProjects, projectOverview, openActions, recent, readDoc } from './index.mjs';
 import { buildDigest } from './digest.mjs';
+import { listSuggestions, getSuggestion, viewable, shortDigest } from './suggestions.mjs';
 
 const UI = join(dirname(fileURLToPath(import.meta.url)), '..', 'ui');
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
@@ -35,6 +36,8 @@ export function createUiServer({ root, config }) {
         case '/api/recent': return json(recent(index(), { days: Number(q('days')) || 14, limit: 40, project: q('project') }));
         case '/api/digest': return json(buildDigest(index(), { days: Number(q('days')) || 7, project: q('project'), workspaceName: config.workspace.name }));
         case '/api/doc': { const d = readDoc(index(), q('path') ?? ''); return d ? json(d) : json({ error: 'not an indexed document' }, 404); }
+        case '/api/suggestions': return json(listSuggestions(root).filter((p) => viewable(config, p)).map((p) => ({ id: p.id, title: p.title, by: p.by, createdAt: p.createdAt, status: p.status, digest: shortDigest(p.digest), files: p.ops.map((o) => o.path), warnings: (p.warnings ?? []).length })));
+        case '/api/suggestion': { const p = getSuggestion(root, q('id') ?? ''); return p && viewable(config, p) ? json({ ...p, digest: shortDigest(p.digest) }) : json({ error: 'no such suggestion' }, 404); }
         default: return send(404, 'text/plain', 'Not found');
       }
     } catch (e) { return send(500, 'text/plain', `Error: ${e.message}`); }

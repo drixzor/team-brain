@@ -7,9 +7,9 @@ import { REPO, makeWorkspace, write, tb } from './helpers.mjs';
 const SERVER = join(REPO, 'tools', 'mcp.mjs');
 
 /** Send lines to a fresh server and collect `expect` JSON responses (or time out). */
-function talk(root, lines, expect) {
+function talk(root, lines, expect, extra = []) {
   return new Promise((resolve, reject) => {
-    const p = spawn(process.execPath, [SERVER, '--root', root], { stdio: ['pipe', 'pipe', 'pipe'] });
+    const p = spawn(process.execPath, [SERVER, '--root', root, ...extra], { stdio: ['pipe', 'pipe', 'pipe'] });
     const got = []; let buf = '', err = '';
     const done = () => { p.kill(); resolve(got); };
     const timer = setTimeout(() => { p.kill(); reject(new Error(`timeout; got ${got.length}/${expect}; stderr: ${err}`)); }, 8000);
@@ -70,4 +70,30 @@ test('errors: unknown tool, unknown method, missing argument, bad JSON, unknown 
 test('notifications get no reply and the server answers ping', async () => {
   const res = await talk(ws(), [{ jsonrpc: '2.0', method: 'notifications/initialized' }, rpc(7, 'ping')], 1);
   assert.equal(res[0].id, 7);
+});
+
+test('by default there is no writing tool at all', async () => {
+  const [, list] = await talk(ws(), [init, rpc(2, 'tools/list')], 2);
+  assert.equal(list.result.tools.length, 6);
+  assert.ok(list.result.tools.every((t) => t.annotations.readOnlyHint === true));
+  assert.ok(!list.result.tools.some((t) => /suggest|approve|write/.test(t.name)));
+});
+
+test('--allow-suggest adds exactly one tool; it saves a pending suggestion and writes nothing', async () => {
+  const d = ws();
+  const good = { title: 'Log a note', files: [{ path: 'projects/p/notes/new-idea.md', content: '---\ntitle: "New idea"\ntype: note\nproject: p\ndate: 2026-02-02\nstatus: draft\n---\n# New idea\n' }] };
+  const bad = { title: 'Overwrite', files: [{ path: 'projects/p/notes/n.md', content: 'x' }, { path: '../escape.md', content: 'x' }] };
+  const [, list, ok, refused] = await talk(d, [init, rpc(2, 'tools/list'), call(3, 'tb_suggest', good), call(4, 'tb_suggest', bad)], 4, ['--allow-suggest']);
+  const names = list.result.tools.map((t) => t.name);
+  assert.equal(names.length, 7); assert.ok(names.includes('tb_suggest')); assert.ok(!names.some((n) => /approve|apply/.test(n)));
+  assert.equal(list.result.tools.find((t) => t.name === 'tb_suggest').annotations.readOnlyHint, false);
+  const v = payload(ok);
+  assert.ok(v.saved && /^S-[0-9a-f]{8}$/.test(v.id));
+  assert.match(v.next, /Nothing has been written/);
+  const { existsSync } = await import('node:fs');
+  assert.ok(!existsSync(join(d, 'projects/p/notes/new-idea.md')), 'the workspace must be untouched');
+  assert.equal(refused.result.isError, true);
+  const rules = payload(refused).problems.map((p) => p.rule);
+  assert.ok(rules.includes('suggestion/exists') && rules.includes('suggestion/path'), rules.join(','));
+  assert.equal(JSON.parse(tb(d, 'suggestions', 'list', '--json').out).length, 1, 'only the valid suggestion was saved');
 });

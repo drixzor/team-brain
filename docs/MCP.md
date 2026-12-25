@@ -14,6 +14,10 @@ sweeping the folders by hand. It has no dependencies, calls no model, makes no n
 writes a file. Anything an agent *changes* goes through ordinary files and `tb`, so `tb check` and the
 pre-commit hook still apply.
 
+**Optional, off by default:** start it with `--allow-suggest` and it gains one extra tool, `tb_suggest`, which
+saves a *pending* suggestion of new markdown files for a person to approve in a terminal. It still cannot change
+the workspace, and there is no approve tool. See [`APPROVALS.md`](APPROVALS.md).
+
 ## Tools
 
 | Tool | What it returns |

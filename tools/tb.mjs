@@ -16,6 +16,7 @@ import { listPacks, applyPack } from './lib/packs.mjs';
 import { buildIndex, search, openActions, recent } from './lib/index.mjs';
 import { toCsv, toMarkdown, toIcs, toGithubIssues } from './lib/export.mjs';
 import { buildDigest, digestMarkdown } from './lib/digest.mjs';
+import { suggest, listSuggestions, getSuggestion, approve, reject, shortDigest } from './lib/suggestions.mjs';
 import { bold, dim, red, green, yellow, cyan, OK, FAIL } from './lib/term.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -55,6 +56,11 @@ const HELP = `tb ${VERSION} — team-brain
         Offline export for calendars, spreadsheets, trackers. Never contacts a service (docs/INTEGRATIONS.md).
   tb digest [--days N] [--project <slug>] [--format md|json] [--out <file>]
         What changed and what needs attention, from git history and open action items.
+  tb suggest add <path> --from <file|-> [--title "…"] [--by name]
+  tb suggest --spec <file|->                  Suggest NEW markdown files for a person to approve (nothing is written yet).
+        Validated with the same rules as tb check; never overwrites. See docs/APPROVALS.md.
+  tb suggestions [list] | show <id> | approve <id> | reject <id> [--reason "…"]
+        Review suggestions. approve needs a person at a terminal (it re-checks, then writes all files or none).
   tb hooks install                            Enable the pre-commit guard (git config core.hooksPath .githooks).
 `;
 
@@ -65,7 +71,7 @@ function parseArgs(argv) {
     if (a.startsWith('--')) {
       const [k, inline] = a.slice(2).split('=');
       if (inline !== undefined) flags[k] = inline;
-      else if (argv[i + 1] !== undefined && !argv[i + 1].startsWith('--') && ['name', 'client', 'date', 'count', 'title', 'port', 'pack', 'format', 'out', 'today', 'project', 'type', 'limit', 'assignee', 'status', 'days', 'root'].includes(k)) flags[k] = argv[++i];
+      else if (argv[i + 1] !== undefined && !argv[i + 1].startsWith('--') && ['name', 'client', 'date', 'count', 'title', 'port', 'pack', 'format', 'out', 'today', 'project', 'type', 'limit', 'from', 'by', 'reason', 'spec', 'digest', 'assignee', 'status', 'days', 'root'].includes(k)) flags[k] = argv[++i];
       else flags[k] = true;
     } else pos.push(a);
   }
@@ -122,7 +128,72 @@ function template(name) {
 // Replace placeholders, and drop the template's "COPY, don't edit in place" authoring note from the generated file.
 function fill(text, map) { return Object.entries(map).reduce((t, [k, v]) => t.split(k).join(v), text).replace(/<!--\s*COPY[\s\S]*?-->\n?/, ''); }
 
+const readInput = (src) => { try { return readFileSync(src === '-' ? 0 : resolve(src), 'utf8'); } catch (e) { die(`cannot read ${src === '-' ? 'stdin' : src}: ${e.message}`); } };
+const who = () => (typeof flags.by === 'string' && flags.by) || process.env.USER || process.env.USERNAME || 'unknown';
+function printSuggestion(p) {
+  console.log(`${bold(p.id)}  ${p.title}\n${dim(`by ${p.by} · ${p.createdAt} · ${p.status} · digest ${shortDigest(p.digest)}`)}`);
+  for (const o of p.ops) { console.log(`\n${cyan(`+++ ${o.path}`)} ${dim('(new file)')}`); for (const line of o.content.split('\n')) console.log(`+ ${line}`); }
+  for (const w of p.warnings ?? []) console.log(`${yellow('warning')} ${w.path}: ${w.message} ${dim(`[${w.rule}]`)}`);
+}
+const printProblems = (ps) => { for (const x of ps) console.error(`${x.severity === 'error' ? red('error') : yellow('warning')} ${x.path || '(suggestion)'}: ${x.message} ${dim(`[${x.rule}]`)}`); };
+
 switch (cmd) {
+  case 'suggest': {
+    let spec;
+    if (sub === 'add') {
+      if (!arg || typeof flags.from !== 'string') die('usage: tb suggest add <path> --from <file|-> [--title "…"]', 2);
+      spec = { title: flags.title, ops: [{ op: 'create', path: arg, content: readInput(flags.from) }] };
+    } else if (typeof flags.spec === 'string') {
+      try { spec = JSON.parse(readInput(flags.spec)); } catch (e) { die(`--spec is not valid JSON: ${e.message}`); }
+      spec.ops = (spec.ops ?? spec.files ?? []).map((o) => ({ op: o.op ?? 'create', path: o.path, content: o.content }));
+    } else die('usage: tb suggest add <path> --from <file|->   or   tb suggest --spec <file|->', 2);
+    const r = suggest(root, config, { title: spec.title ?? flags.title, by: spec.by ?? who(), ops: spec.ops });
+    if (flags.json) { console.log(JSON.stringify(r.ok ? { ok: true, id: r.suggestion.id, digest: r.suggestion.digest, warnings: r.problems } : { ok: false, problems: r.problems }, null, 2)); process.exit(r.ok ? 0 : 1); }
+    if (!r.ok) { printProblems(r.problems); console.error('\nNothing was saved. Fix the problems and suggest again.'); process.exit(1); }
+    printProblems(r.problems);
+    console.log(`${green('Suggested')} ${bold(r.suggestion.id)} (${r.suggestion.ops.length} new file(s), digest ${shortDigest(r.suggestion.digest)}). Nothing has been written yet.`);
+    console.log(`A person reviews it with: tb suggestions show ${r.suggestion.id}   and approves it in a terminal with: tb suggestions approve ${r.suggestion.id}`);
+    break;
+  }
+
+  case 'suggestions': {
+    const action = sub ?? 'list';
+    if (action === 'list') {
+      const all = listSuggestions(root).filter((p) => flags.all || p.status === 'pending');
+      if (flags.json) { console.log(JSON.stringify(all.map(({ ops, ...rest }) => ({ ...rest, files: ops.map((o) => o.path) })), null, 2)); break; }
+      if (!all.length) { console.log(flags.all ? 'No suggestions.' : 'No pending suggestions.'); break; }
+      for (const p of all) console.log(`${bold(p.id)}  ${p.status.padEnd(8)} ${p.title}  ${dim(`${p.ops.length} file(s) · by ${p.by} · ${p.createdAt.slice(0, 10)}`)}`);
+      break;
+    }
+    if (!['show', 'approve', 'reject'].includes(action)) die(`unknown suggestions command "${action}". Try: tb suggestions list|show|approve|reject`, 2);
+    if (!arg) die(`usage: tb suggestions ${action} <id>`, 2);
+    const p = getSuggestion(root, arg);
+    if (!p) die(`no suggestion ${arg}`);
+    if (action === 'show') { if (flags.json) console.log(JSON.stringify(p, null, 2)); else printSuggestion(p); break; }
+    if (action === 'reject') {
+      const r = reject(root, arg, { reason: flags.reason, by: who() });
+      if (!r.ok) die(r.error);
+      console.log(`${green('Rejected')} ${arg}. Nothing was written.`);
+      break;
+    }
+    // approve: a person, at a terminal, who has just seen what will be written
+    const interactive = process.stdin.isTTY && process.stdout.isTTY;
+    if (config.approvals.requireTty && !interactive) die('approving needs a person at a terminal. Run this command yourself in a terminal (agents must not approve their own suggestions). Teams that deliberately accept the risk can set approvals.requireTty to false in team-brain.config.json.', 3);
+    let digest = typeof flags.digest === 'string' ? flags.digest : undefined;
+    if (interactive) {
+      printSuggestion(p);
+      const rl = (await import('node:readline/promises')).createInterface({ input: process.stdin, output: process.stdout });
+      const typed = (await rl.question(`\nWrite ${p.ops.length} new file(s)? Type the digest (${shortDigest(p.digest)}) to confirm, anything else cancels: `)).trim();
+      rl.close();
+      if (typed !== shortDigest(p.digest)) { console.log('Cancelled. Nothing was written.'); process.exit(1); }
+      digest = p.digest;
+    }
+    const r = approve(root, config, arg, { digest, by: who() });
+    if (!r.ok) { if (r.problems) printProblems(r.problems); die(r.error); }
+    console.log(`${green('Applied')} ${arg}: ${r.applied.join(', ')}\nReview with git, then commit when you are happy.`);
+    break;
+  }
+
   case 'check': {
     const res = runCheck(root, config, { staged: !!flags.staged, updateBaseline: !!flags['update-baseline'] });
     if (res.wroteBaseline) { console.log(`Wrote .tb-baseline.json with ${res.baselined} grandfathered violation(s). New problems will still fail.`); break; }
