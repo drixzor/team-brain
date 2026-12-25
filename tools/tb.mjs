@@ -2,7 +2,7 @@
 // tb — the team-brain command line. Zero dependencies, Node >= 20.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { join, dirname } from 'node:path';
+import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findRoot, loadConfig } from './lib/config.mjs';
 import { listFiles } from './lib/files.mjs';
@@ -11,6 +11,7 @@ import { runCheck } from './lib/check.mjs';
 import { parseFrontMatter } from './lib/frontmatter.mjs';
 import { pushAssets, pullAssets, assetStatus } from './lib/assets.mjs';
 import { testStorage } from './lib/storage.mjs';
+import { initWorkspace } from './lib/init.mjs';
 import { bold, dim, red, green, yellow, cyan, OK, FAIL } from './lib/term.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -32,6 +33,8 @@ const HELP = `tb ${VERSION} — team-brain
   tb assets status <project-slug>             What is recorded vs. still waiting to be pushed.
   tb storage test [--write]                   Check the storage connection before your first push.
                                               --write also uploads, reads back and removes one tiny probe file.
+  tb init [dir] [--name "Workspace Name"] [--example] [--no-git] [--dry-run]
+        Copy the team-brain scaffold into dir (default: here). Never overwrites; existing files are skipped.
   tb hooks install                            Enable the pre-commit guard (git config core.hooksPath .githooks).
 `;
 
@@ -56,6 +59,19 @@ const { pos, flags } = parseArgs(process.argv.slice(2));
 const [cmd, sub, arg] = pos;
 if (!cmd || cmd === 'help' || flags.help) { console.log(HELP); process.exit(0); }
 if (cmd === 'version' || flags.version) { console.log(VERSION); process.exit(0); }
+
+if (cmd === 'init') {
+  const r = initWorkspace(sub, { name: typeof flags.name === 'string' ? flags.name : undefined, example: !!flags.example, git: !flags['no-git'], dryRun: !!flags['dry-run'] });
+  const rel = (p) => p;
+  console.log(`${r.dryRun ? 'Would create' : 'Created'} ${r.created.length} file(s) in ${r.target}${r.skipped.length ? `; skipped ${r.skipped.length} that already exist (never overwritten)` : ''}.`);
+  if (r.skipped.length && r.skipped.length <= 8) for (const f of r.skipped) console.log(`  ${dim('kept')} ${rel(f)}`);
+  if (r.git) console.log(`git: ${r.git}`);
+  if (!r.dryRun) {
+    const here = resolve(r.target) === process.cwd();
+    console.log(`\nNext:\n${here ? '' : `  cd ${sub}\n`}  node tools/tb.mjs check --update-baseline   ${dim('# only if the folder already had content')}\n  Open this folder in your AI tool and say: "set up this workspace"  ${dim('(runs the setup skill)')}`);
+  }
+  process.exit(0);
+}
 
 const root = findRoot();
 let config;

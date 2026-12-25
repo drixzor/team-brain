@@ -1,0 +1,62 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, existsSync, readFileSync, writeFileSync, statSync, mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+
+const TB = join(import.meta.dirname, '..', 'tools', 'tb.mjs');
+const run = (cwd, ...args) => {
+  const r = spawnSync(process.execPath, [TB, ...args], { cwd, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  return { code: r.status, out: r.stdout + r.stderr };
+};
+const fresh = () => join(mkdtempSync(join(tmpdir(), 'tb-init-')), 'space');
+
+test('init creates a workspace that passes its own strict check', () => {
+  const d = fresh();
+  const r = run(tmpdir(), 'init', d, '--name', 'Acme Studio', '--example', '--no-git');
+  assert.equal(r.code, 0, r.out);
+  for (const f of ['AGENTS.md', 'CLAUDE.md', 'team-brain.config.json', '_templates/meeting-notes.md', 'tools/tb.mjs', '.githooks/pre-commit', 'docs/CONVENTIONS.md', 'projects/acme-example/README.md', 'package.json']) {
+    assert.ok(existsSync(join(d, f)), `${f} should exist`);
+  }
+  assert.equal(JSON.parse(readFileSync(join(d, 'team-brain.config.json'), 'utf8')).workspace.name, 'Acme Studio');
+  const c = run(d, 'check', '--strict');
+  assert.equal(c.code, 0, c.out);
+});
+
+test('init leaves out the tool\'s own tests, changelog and artwork', () => {
+  const d = fresh();
+  run(tmpdir(), 'init', d, '--no-git');
+  for (const f of ['tests', 'CHANGELOG.md', 'CONTRIBUTING.md', 'docs/assets', 'LICENSE', 'projects/acme-example']) assert.ok(!existsSync(join(d, f)), `${f} must not be copied`);
+});
+
+test('init never overwrites existing files and says what it kept', () => {
+  const d = fresh();
+  mkdirSync(d, { recursive: true });
+  writeFileSync(join(d, 'AGENTS.md'), 'MY OWN RULES');
+  const r = run(tmpdir(), 'init', d, '--no-git');
+  assert.equal(readFileSync(join(d, 'AGENTS.md'), 'utf8'), 'MY OWN RULES');
+  assert.match(r.out, /skipped 1 that already exist/);
+  const again = run(tmpdir(), 'init', d, '--no-git');
+  assert.match(again.out, /Created 0 file/);
+});
+
+test('init --dry-run writes nothing', () => {
+  const d = fresh();
+  const r = run(tmpdir(), 'init', d, '--dry-run');
+  assert.match(r.out, /Would create \d+ file/);
+  assert.ok(!existsSync(d));
+});
+
+test('init sets up git and the hook, and the hook blocks a bad commit', { skip: process.platform === 'win32' ? 'hook needs a POSIX shell' : false }, () => {
+  const d = fresh();
+  assert.equal(run(tmpdir(), 'init', d).code, 0);
+  const git = (...a) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...a], { cwd: d, encoding: 'utf8' });
+  assert.equal(git('config', 'core.hooksPath').stdout.trim(), '.githooks');
+  assert.ok(statSync(join(d, '.githooks/pre-commit')).mode & 0o111, 'hook is executable');
+  mkdirSync(join(d, 'projects/p'), { recursive: true });
+  writeFileSync(join(d, 'projects/p/Bad Name.md'), 'no front matter');
+  git('add', 'projects/p/Bad Name.md');
+  const c = git('commit', '-m', 'bad');
+  assert.notEqual(c.status, 0, 'commit should be refused');
+});
