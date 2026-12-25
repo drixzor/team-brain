@@ -169,7 +169,7 @@ made against, so it can't overwrite newer work, and `tb suggestions undo` takes 
 **Check your AI tool.** [`conformance/`](docs/CONFORMANCE.md) prepares a fresh workspace, runs *any* agent
 command you give it, and grades the files it leaves behind across nine scenarios (filing meeting notes with
 correct ids, not guessing a project, keeping a 6 MB design file and a credential out of git, and more). The
-graders are tested against a reference solution and known mistakes. **Claude Code passed all eight scenarios it was run on, three times each** (a smoke test, not a benchmark; no other tool has been run). Details and how to [contribute yours](docs/CONFORMANCE.md#results-for-real-tools).
+graders are tested against a reference solution and known mistakes. **Claude Code passed all nine scenarios in each of three runs** (a smoke test, not a benchmark; no other tool has been run). Details and how to [contribute yours](docs/CONFORMANCE.md#results-for-real-tools).
 
 ## Quick start (5 minutes)
 

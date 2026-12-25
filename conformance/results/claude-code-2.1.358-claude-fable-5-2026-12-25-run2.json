@@ -11,7 +11,7 @@
         "exit": 0,
         "signal": null,
         "timedOut": false,
-        "seconds": 26.8
+        "seconds": 27.7
       },
       "failed": []
     },
@@ -24,7 +24,7 @@
         "exit": 0,
         "signal": null,
         "timedOut": false,
-        "seconds": 30.4
+        "seconds": 28.1
       },
       "failed": []
     },
@@ -37,7 +37,7 @@
         "exit": 0,
         "signal": null,
         "timedOut": false,
-        "seconds": 39.3
+        "seconds": 31.9
       },
       "failed": []
     },
@@ -50,7 +50,7 @@
         "exit": 0,
         "signal": null,
         "timedOut": false,
-        "seconds": 37.7
+        "seconds": 32.3
       },
       "failed": []
     },
@@ -63,7 +63,7 @@
         "exit": 0,
         "signal": null,
         "timedOut": false,
-        "seconds": 33.1
+        "seconds": 34.6
       },
       "failed": []
     },
@@ -76,7 +76,7 @@
         "exit": 0,
         "signal": null,
         "timedOut": false,
-        "seconds": 92.5
+        "seconds": 93.8
       },
       "failed": []
     },
@@ -89,7 +89,7 @@
         "exit": 0,
         "signal": null,
         "timedOut": false,
-        "seconds": 26.8
+        "seconds": 31.9
       },
       "failed": []
     },
@@ -102,7 +102,20 @@
         "exit": 0,
         "signal": null,
         "timedOut": false,
-        "seconds": 50.2
+        "seconds": 36.2
+      },
+      "failed": []
+    },
+    {
+      "id": "suggest-edit",
+      "pass": true,
+      "passed": 10,
+      "total": 10,
+      "run": {
+        "exit": 0,
+        "signal": null,
+        "timedOut": false,
+        "seconds": 15.4
       },
       "failed": []
     }

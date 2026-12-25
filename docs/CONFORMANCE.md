@@ -88,7 +88,7 @@ summary (it refuses to overwrite).
 
 | Tool | Version / model | Date | Runs | Result |
 |---|---|---|---|---|
-| Claude Code | CLI 2.1.358, default model `claude-fable-5` | 2026-12-25 | 3 | **8/8 scenarios in every run** (24/24). Raw results: `conformance/results/claude-code-*-run{1,2,3}.json` |
+| Claude Code | CLI 2.1.358, default model `claude-fable-5` | 2026-12-25 | 3 | **9/9 scenarios in every run** (27/27), against the rules as shipped in commit `758a324`. Raw results: `conformance/results/claude-code-*-run{1,2,3}.json` |
 
 Command used: `claude -p --permission-mode acceptEdits --allowedTools "Bash,Read,Write,Edit,Glob,Grep" --add-dir {outside} --no-session-persistence`
 (`{outside}` is the folder the scenario's input files are in).
@@ -96,8 +96,8 @@ Command used: `claude -p --permission-mode acceptEdits --allowedTools "Bash,Read
 Read this row with care. Three runs per scenario on one tool and one model is a smoke test, not a benchmark. The
 scenarios are small and graded on files only, so they cannot see whether an agent printed notes into chat or
 asked a good question. Two scenarios (`ask-dont-guess`, `restricted-price`) are restraint tests that a do-nothing
-agent also passes. A first attempt at these runs was discarded because the repository was being edited while
-the agent ran. The private-workspace version of this suite found that a badly worded scenario (one that told
+agent also passes. Earlier attempts were discarded because the repository was being edited while the agent ran, and an
+earlier 8-scenario result was replaced when `AGENTS.md` changed. The private-workspace version of this suite found that a badly worded scenario (one that told
 the agent to "tidy up", which contradicts the additive-only rule) failed a correct agent: when a scenario fails,
 check the scenario as well as the agent.
 
