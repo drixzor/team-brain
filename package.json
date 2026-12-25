@@ -5,13 +5,27 @@
   "type": "module",
   "license": "MIT",
   "private": false,
-  "engines": { "node": ">=20" },
-  "bin": { "tb": "tools/tb.mjs" },
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "tb": "tools/tb.mjs"
+  },
   "scripts": {
     "tb": "node tools/tb.mjs",
     "check": "node tools/tb.mjs check",
     "test": "node --test",
-    "hooks:install": "node tools/tb.mjs hooks install"
+    "hooks:install": "node tools/tb.mjs hooks install",
+    "conformance": "node conformance/run.mjs"
   },
-  "keywords": ["ai-agents", "agents-md", "claude-code", "cursor", "mcp", "knowledge-base", "team-workspace", "docs-as-code"]
+  "keywords": [
+    "ai-agents",
+    "agents-md",
+    "claude-code",
+    "cursor",
+    "mcp",
+    "knowledge-base",
+    "team-workspace",
+    "docs-as-code"
+  ]
 }
