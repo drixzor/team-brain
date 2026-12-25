@@ -1,0 +1,16 @@
+{
+  "name": "research",
+  "title": "Research group (studies)",
+  "description": "Research question, experiment log and literature note. Raw data stays in remote storage, not git.",
+  "workspace": {
+    "projectNoun": "study",
+    "counterpartyNoun": "collaborator"
+  },
+  "restrictedWords": [
+    "consent",
+    "participant",
+    "pii",
+    "irb",
+    "transcript"
+  ]
+}

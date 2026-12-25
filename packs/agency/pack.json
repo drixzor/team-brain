@@ -1,0 +1,15 @@
+{
+  "name": "agency",
+  "title": "Creative / marketing agency",
+  "description": "Briefs, content calendars and a client approval log. Keeps estimates and rates out of git.",
+  "workspace": {
+    "projectNoun": "project",
+    "counterpartyNoun": "client"
+  },
+  "restrictedWords": [
+    "sow",
+    "estimate",
+    "margin",
+    "timesheet"
+  ]
+}

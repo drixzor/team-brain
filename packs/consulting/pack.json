@@ -1,0 +1,15 @@
+{
+  "name": "consulting",
+  "title": "Consulting firm (engagements)",
+  "description": "Engagement charter, weekly status and decision log. Rates, SOWs and margins stay out of git.",
+  "workspace": {
+    "projectNoun": "engagement",
+    "counterpartyNoun": "client"
+  },
+  "restrictedWords": [
+    "sow",
+    "msa",
+    "margin",
+    "timesheet"
+  ]
+}

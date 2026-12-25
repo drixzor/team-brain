@@ -34,6 +34,11 @@ node tools/tb.mjs check  # the demo workspace must stay clean
 Skills live in `.claude/skills/<name>/SKILL.md` (name + description front-matter, then steps).
 Keep them tool-agnostic where possible: reference `tb` commands rather than editor features.
 
+## Adding a pack
+
+A vertical pack (vocabulary, restricted words, templates, an `AGENTS.md` section) is a folder in `packs/`.
+The rules and an example are in [`docs/PACKS.md`](docs/PACKS.md); `npm test` enforces them for every pack.
+
 ## Pull requests
 
 Keep them focused, explain *why*, and note any docs you updated. Be kind in review; see

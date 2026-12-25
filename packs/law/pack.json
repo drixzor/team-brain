@@ -1,0 +1,17 @@
+{
+  "name": "law",
+  "title": "Law practice (matters)",
+  "description": "Matter intake, chronology and research memo. Filing structure only: not legal advice, and it does not make anything privileged or compliant.",
+  "workspace": {
+    "projectNoun": "matter",
+    "counterpartyNoun": "client"
+  },
+  "restrictedWords": [
+    "privileged",
+    "privilege",
+    "settlement",
+    "billing",
+    "msa",
+    "witness"
+  ]
+}

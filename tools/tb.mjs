@@ -12,6 +12,7 @@ import { parseFrontMatter } from './lib/frontmatter.mjs';
 import { pushAssets, pullAssets, assetStatus } from './lib/assets.mjs';
 import { testStorage } from './lib/storage.mjs';
 import { initWorkspace } from './lib/init.mjs';
+import { listPacks, applyPack } from './lib/packs.mjs';
 import { buildIndex, search, openActions, recent } from './lib/index.mjs';
 import { bold, dim, red, green, yellow, cyan, OK, FAIL } from './lib/term.mjs';
 
@@ -34,7 +35,7 @@ const HELP = `tb ${VERSION} — team-brain
   tb assets status <project-slug>             What is recorded vs. still waiting to be pushed.
   tb storage test [--write]                   Check the storage connection before your first push.
                                               --write also uploads, reads back and removes one tiny probe file.
-  tb init [dir] [--name "Workspace Name"] [--example] [--no-git] [--dry-run]
+  tb init [dir] [--name "Workspace Name"] [--pack <name>] [--example] [--no-git] [--dry-run]
         Copy the team-brain scaffold into dir (default: here). Never overwrites; existing files are skipped.
   tb find <words…> [--project <slug>] [--type <type>] [--limit N] [--json]
         Search the workspace (all words must match).
@@ -43,6 +44,10 @@ const HELP = `tb ${VERSION} — team-brain
   tb recent [--days N] [--project <slug>] [--json]
         Documents dated in the last N days (default 14).
   tb mcp [--root <dir>]                       Start the read-only MCP server on stdio (see docs/MCP.md).
+  tb new-doc <project> <template> <slug> [--title "…"] [--date YYYY-MM-DD]
+        Create a document from any template in _templates/ (it names its own target path).
+  tb pack list | tb pack apply <name> [--dry-run]
+        Vertical presets: vocabulary, restricted words, templates and an AGENTS.md section (see docs/PACKS.md).
   tb hooks install                            Enable the pre-commit guard (git config core.hooksPath .githooks).
 `;
 
@@ -53,7 +58,7 @@ function parseArgs(argv) {
     if (a.startsWith('--')) {
       const [k, inline] = a.slice(2).split('=');
       if (inline !== undefined) flags[k] = inline;
-      else if (argv[i + 1] !== undefined && !argv[i + 1].startsWith('--') && ['name', 'client', 'date', 'count', 'project', 'type', 'limit', 'assignee', 'status', 'days', 'root'].includes(k)) flags[k] = argv[++i];
+      else if (argv[i + 1] !== undefined && !argv[i + 1].startsWith('--') && ['name', 'client', 'date', 'count', 'title', 'pack', 'project', 'type', 'limit', 'assignee', 'status', 'days', 'root'].includes(k)) flags[k] = argv[++i];
       else flags[k] = true;
     } else pos.push(a);
   }
@@ -72,6 +77,10 @@ if (cmd === 'init') {
   const r = initWorkspace(sub, { name: typeof flags.name === 'string' ? flags.name : undefined, example: !!flags.example, git: !flags['no-git'], dryRun: !!flags['dry-run'] });
   const rel = (p) => p;
   console.log(`${r.dryRun ? 'Would create' : 'Created'} ${r.created.length} file(s) in ${r.target}${r.skipped.length ? `; skipped ${r.skipped.length} that already exist (never overwritten)` : ''}.`);
+  if (flags.pack && !r.dryRun) {
+    try { const pr = applyPack({ packsDir: join(r.target, 'packs'), root: r.target, name: String(flags.pack) }); console.log(`pack ${bold(pr.name)}: ${pr.templates.created.length} template(s) added, AGENTS.md ${pr.agents ?? 'untouched'}${pr.config.length ? `, config: ${pr.config.join('; ')}` : ''}`); }
+    catch (e) { console.error(`error: ${e.message}`); process.exit(1); }
+  }
   if (r.skipped.length && r.skipped.length <= 8) for (const f of r.skipped) console.log(`  ${dim('kept')} ${rel(f)}`);
   if (r.git) console.log(`git: ${r.git}`);
   if (!r.dryRun) {
@@ -247,6 +256,61 @@ switch (cmd) {
     if (flags.json) { console.log(JSON.stringify(docs, null, 2)); break; }
     if (!docs.length) { console.log('Nothing dated in that window.'); break; }
     for (const d of docs) console.log(`${d.date}  ${bold(d.title)}  ${dim(d.type || 'untyped')}\n  ${cyan(d.path)}`);
+    break;
+  }
+
+  case 'new-doc': {
+    const [, project, tname, slug] = pos;
+    if (!project || !tname || !slug) die('usage: tb new-doc <project> <template> <slug> [--title "…"] [--date YYYY-MM-DD]', 2);
+    if (!KEBAB.test(slug)) die(`"${slug}" is not kebab-case.`);
+    if (['meeting-notes', 'action-item', 'project-README', 'assets'].includes(tname)) die(`"${tname}" has its own command: new-meeting / new-project / assets.`);
+    const date = flags.date ?? today();
+    if (!isRealDate(date)) die(`--date must be a real YYYY-MM-DD date (got "${date}").`);
+    const readme = join(root, 'projects', project, 'README.md');
+    if (!existsSync(readme)) die(`projects/${project}/ does not exist. Create it first: tb new-project ${project}`);
+    const tpl = template(`${tname}.md`);
+    const targetRel = /Target:\s*(\S+\.md)/.exec(tpl)?.[1];
+    if (!targetRel) die(`_templates/${tname}.md has no "Target: projects/…/{{slug}}.md" line, so tb cannot tell where it belongs.`);
+    const fm = parseFrontMatter(readFileSync(readme, 'utf8')).data ?? {};
+    const title = typeof flags.title === 'string' ? flags.title : titleCase(slug);
+    const map = { '{{project-slug}}': project, '{{slug}}': slug, '{{YYYY-MM-DD}}': date, '{{Project Name}}': String(fm.title ?? titleCase(project)), '{{Client Name}}': String(fm.client ?? '') };
+    let text = Object.entries(map).reduce((t, [k, v]) => t.split(k).join(v), tpl);
+    text = text.replace(/\{\{[^}]*Title\}\}/g, title);
+    text = fill(text, {});
+    const rel = targetRel.split('{{project-slug}}').join(project).split('{{slug}}').join(slug).split('{{YYYY-MM-DD}}').join(date);
+    if (!rel.startsWith(`projects/${project}/`) || rel.includes('..')) die(`the template's target "${rel}" is outside projects/${project}/.`);
+    const dest = join(root, rel);
+    if (existsSync(dest)) die(`${rel} already exists. Never overwritten: pick another slug or edit that file.`);
+    mkdirSync(dirname(dest), { recursive: true });
+    writeFileSync(dest, text);
+    const left = [...new Set(text.match(/\{\{[^}]+\}\}/g) ?? [])];
+    console.log(`Created ${rel}`);
+    if (left.length) console.log(dim(`Still to fill in: ${left.join(' ')}`));
+    break;
+  }
+
+  case 'pack': {
+    const packsDir = join(root, 'packs');
+    if (sub === 'list' || !sub) {
+      const packs = listPacks(packsDir);
+      if (!packs.length) { console.log('No packs in packs/.'); break; }
+      for (const p of packs) console.log(`${bold(p.name.padEnd(12))} ${p.meta.title ?? ''}  ${dim(`(${p.templates.length} templates)`)}\n             ${dim(p.meta.description ?? '')}`);
+      console.log(`\nApply one:  tb pack apply <name> [--dry-run]`);
+      break;
+    }
+    if (sub === 'apply') {
+      if (!arg) die('usage: tb pack apply <name> [--dry-run]', 2);
+      let r;
+      try { r = applyPack({ packsDir, root, name: arg, dryRun: !!flags['dry-run'] }); } catch (e) { die(e.message); }
+      console.log(`${r.dryRun ? 'Would apply' : 'Applied'} pack ${bold(r.name)} (${r.title})`);
+      for (const c of r.config) console.log(`  config   ${c}`);
+      for (const t of r.templates.created) console.log(`  ${OK} template _templates/${t}`);
+      for (const t of r.templates.kept) console.log(`  ${dim(`kept     _templates/${t} (already there)`)}`);
+      if (r.agents) console.log(`  AGENTS.md section ${r.agents}`);
+      if (!r.dryRun) console.log(`\nTry:  tb new-doc <project> ${r.templates.created[0]?.replace(/\.md$/, '') ?? '<template>'} <slug>`);
+      break;
+    }
+    die('usage: tb pack list | tb pack apply <name> [--dry-run]', 2);
     break;
   }
 

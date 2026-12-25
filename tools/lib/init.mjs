@@ -18,6 +18,7 @@ const FILES = [
 const TREES = [
   { dir: '.claude/skills', all: true },
   { dir: '_templates', all: true },
+  { dir: 'packs', all: true },
   { dir: 'tools', all: true, skip: (rel) => rel.startsWith('tools/scaffold') },
   { dir: 'docs', all: true, skip: (rel) => rel.startsWith('docs/assets') },
 ];
