@@ -13,7 +13,7 @@ The front-matter schema and action-item id scheme are part of the public contrac
 - Suggested **edits** to existing markdown files: `tb suggest edit`, shown as a diff, tied to the file's exact version (stale edits are refused), restricted files excluded, and `tb suggestions undo` (refuses if anything changed since). Conformance scenario `suggest-edit` (nine scenarios now).
 - Opt-in MCP tool `tb_suggest` (`tb mcp --allow-suggest`); the default server is unchanged and read-only. No approve tool exists.
 - A read-only **Suggestions** page in `tb ui`; every suggestion is integrity-checked before it is shown.
-- First real-tool results: Claude Code (CLI 2.1.358, default model `claude-fable-5`) passed all nine conformance scenarios in each of 3 runs (27/27, against the shipped rules). Smoke test, not a benchmark; raw files in `conformance/results/`. The runner gains an `{outside}` placeholder.
+- First real-tool results: Claude Code (CLI 2.1.358, default model `claude-fable-5`) passed all ten conformance scenarios in each of 3 runs (30/30, against the shipped rules). Smoke test, not a benchmark; raw files in `conformance/results/`. The runner gains an `{outside}` placeholder.
 - `approvals.required` and `approvals.requireTty` config keys, an AGENTS.md section ("never approve your own suggestion"), and the `suggest-dont-approve` conformance scenario (and, with edits, nine scenarios now).
 
 ### Fixed
