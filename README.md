@@ -277,13 +277,13 @@ want AI agents to file, summarise and follow up without making a mess.
 
 ## Status and roadmap
 
-**Built (v0.2, plus the first slice of v0.3):** the convention and CLI, a read-only index with an MCP server, a
+**Built (v0.4.0):** the convention and CLI, a read-only index with an MCP server, a
 read-only local web UI (`tb ui`), `tb init`/npx, vertical packs, offline exports and digest, approval for new
-files and edits with a diff and undo (`tb suggest`), a guarded `tb push`, deterministic leads with a private inbox (v0.4, first slice), and a conformance suite. CI runs the tests on Linux, macOS and Windows with Node 20 and 22,
+files and edits with a diff and undo (`tb suggest`), a guarded `tb push`, deterministic leads with a private inbox, and a conformance suite. CI runs the tests on Linux, macOS and Windows with Node 20 and 22,
 against real rclone on Linux and macOS.
 
 **Not built:** deleting or renaming through suggestions, approving from the web UI, semantic search, two-way sync with
-trackers, and conformance results for any tool other than Claude Code. v0.3 is complete. v0.4 has started with leads and the inbox; leads that use an AI model and notifications are still ahead. See [`docs/ROADMAP.md`](docs/ROADMAP.md) for what is done, what is untested
+trackers, and conformance results for any tool other than Claude Code. Next: leads that use an AI model (through suggestions, never writing directly) and notifications. See [`docs/ROADMAP.md`](docs/ROADMAP.md) for what is done, what is untested
 and what is deferred.
 
 ## Contributing

@@ -4,11 +4,13 @@ All notable changes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic versioning.
 The front-matter schema and action-item id scheme are part of the public contract.
 
-## [0.3.0] - Unreleased
+## [0.4.0] - 2026-12-25
+
+First tagged release. It includes everything from the untagged 0.2.0 and 0.3.0 below.
 
 ### Added
 - Approval-gated writes: `tb suggest` / `tb suggestions list|show|approve|reject`. Agents suggest **new** markdown files; nothing is written until a person approves in a terminal. Validated with the `tb check` rules in a scratch copy, re-validated at approval, all-or-nothing, never overwrites, digest-confirmed. See `docs/APPROVALS.md`.
-- **v0.4, first slice:** `tb lead run` and `tb inbox`. Deterministic leads (delivery: overdue, due soon, unassigned, quiet projects; hygiene: check errors, suggestions waiting) fill a private, gitignored inbox with done/dismiss/snooze/mute; leads only read, never see restricted files, and a mute is only ever offered. Conformance scenario `inbox-triage` (ten scenarios now). See `docs/LEADS.md`.
+- Leads and inbox: `tb lead run` and `tb inbox`. Deterministic leads (delivery: overdue, due soon, unassigned, quiet projects; hygiene: check errors, suggestions waiting) fill a private, gitignored inbox with done/dismiss/snooze/mute; leads only read, never see restricted files, and a mute is only ever offered. Conformance scenario `inbox-triage` (ten scenarios now). See `docs/LEADS.md`.
 - Read-only **Inbox** page in `tb ui`, and the Suggestions page now says "files" and shows edits.
 - `tb push`: commit the safe files, rebase onto the team's work and push. Holds back restricted, oversized, raw-media and secret-looking files; refuses over staged changes; aborts a conflicted rebase; never forces. `--dry-run` and `--no-push`. See `docs/PUSH.md`.
 - Suggested **edits** to existing markdown files: `tb suggest edit`, shown as a diff, tied to the file's exact version (stale edits are refused), restricted files excluded, and `tb suggestions undo` (refuses if anything changed since). Conformance scenario `suggest-edit` (nine scenarios now).
@@ -20,7 +22,7 @@ The front-matter schema and action-item id scheme are part of the public contrac
 ### Fixed
 - A tool file named after a default restricted word (`proposal`) would have been flagged by the restricted guard in every workspace that enables it. The feature is called "suggestions", and a test now checks that nothing the scaffold ships trips the guard.
 
-## [0.2.0] - Unreleased
+## [0.2.0] - never tagged (included in 0.4.0)
 
 ### Added
 - `tb init [dir]`: scaffold a workspace anywhere, also via `npx github:drixzor/team-brain init`. Never overwrites; `--example`, `--name`, `--pack`, `--dry-run`.

@@ -20,7 +20,7 @@ team-brain ships in layers. Each layer is useful on its own and none requires th
 - Skills: `setup` (agent-run onboarding), `meeting`, `adopt`.
 - Backend-agnostic heavy-asset offload via rclone.
 
-## v0.2: reach and trust (this release)
+## v0.2: reach and trust (done)
 
 Done and tested:
 - `tb init` and `npx github:drixzor/team-brain init`.

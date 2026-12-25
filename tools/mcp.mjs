@@ -10,7 +10,7 @@ import { findRoot, loadConfig } from './lib/config.mjs';
 import { suggest } from './lib/suggestions.mjs';
 import { buildIndex, search, listProjects, projectOverview, openActions, recent, readDoc } from './lib/index.mjs';
 
-const SERVER = { name: 'team-brain', version: '0.3.0' };
+const SERVER = { name: 'team-brain', version: '0.4.0' };
 const PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
 const argv = process.argv.slice(2);
