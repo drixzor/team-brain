@@ -14,6 +14,8 @@ import { testStorage } from './lib/storage.mjs';
 import { initWorkspace } from './lib/init.mjs';
 import { listPacks, applyPack } from './lib/packs.mjs';
 import { buildIndex, search, openActions, recent } from './lib/index.mjs';
+import { toCsv, toMarkdown, toIcs, toGithubIssues } from './lib/export.mjs';
+import { buildDigest, digestMarkdown } from './lib/digest.mjs';
 import { bold, dim, red, green, yellow, cyan, OK, FAIL } from './lib/term.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -48,6 +50,10 @@ const HELP = `tb ${VERSION} — team-brain
         Create a document from any template in _templates/ (it names its own target path).
   tb pack list | tb pack apply <name> [--dry-run]
         Vertical presets: vocabulary, restricted words, templates and an AGENTS.md section (see docs/PACKS.md).
+  tb export actions --format json|csv|md|ics|github-issues [--project <slug>] [--status <s>|all] [--out <file>]
+        Offline export for calendars, spreadsheets, trackers. Never contacts a service (docs/INTEGRATIONS.md).
+  tb digest [--days N] [--project <slug>] [--format md|json] [--out <file>]
+        What changed and what needs attention, from git history and open action items.
   tb hooks install                            Enable the pre-commit guard (git config core.hooksPath .githooks).
 `;
 
@@ -58,7 +64,7 @@ function parseArgs(argv) {
     if (a.startsWith('--')) {
       const [k, inline] = a.slice(2).split('=');
       if (inline !== undefined) flags[k] = inline;
-      else if (argv[i + 1] !== undefined && !argv[i + 1].startsWith('--') && ['name', 'client', 'date', 'count', 'title', 'pack', 'project', 'type', 'limit', 'assignee', 'status', 'days', 'root'].includes(k)) flags[k] = argv[++i];
+      else if (argv[i + 1] !== undefined && !argv[i + 1].startsWith('--') && ['name', 'client', 'date', 'count', 'title', 'pack', 'format', 'out', 'today', 'project', 'type', 'limit', 'assignee', 'status', 'days', 'root'].includes(k)) flags[k] = argv[++i];
       else flags[k] = true;
     } else pos.push(a);
   }
@@ -311,6 +317,37 @@ switch (cmd) {
       break;
     }
     die('usage: tb pack list | tb pack apply <name> [--dry-run]', 2);
+    break;
+  }
+
+  case 'export': {
+    if (sub !== 'actions') die('usage: tb export actions --format json|csv|md|ics|github-issues [--project <slug>] [--status <s>|all] [--out <file>]', 2);
+    const format = String(flags.format ?? 'json');
+    if (!['json', 'csv', 'md', 'ics', 'github-issues'].includes(format)) die(`unknown --format "${format}". Choose json, csv, md, ics or github-issues.`, 2);
+    const items = openActions(buildIndex(root, config), { project: flags.project, status: flags.status, today: flags.today });
+    const text = { json: () => JSON.stringify(items, null, 2) + '\n', csv: () => toCsv(items), md: () => toMarkdown(items, { title: flags.status === 'all' ? 'Action items' : 'Open action items' }),
+      ics: () => toIcs(items), 'github-issues': () => JSON.stringify(toGithubIssues(items), null, 2) + '\n' }[format]();
+    if (typeof flags.out === 'string') {
+      const dest = join(root, flags.out);
+      if (existsSync(dest)) die(`${flags.out} already exists. Never overwritten: choose another --out or delete it first.`);
+      mkdirSync(dirname(dest), { recursive: true });
+      writeFileSync(dest, text);
+      console.log(`Wrote ${items.length} item(s) to ${flags.out}`);
+    } else process.stdout.write(text);
+    break;
+  }
+
+  case 'digest': {
+    const today = typeof flags.today === 'string' ? flags.today : undefined;
+    const d = buildDigest(buildIndex(root, config), { days: Number(flags.days) || 7, project: flags.project, workspaceName: config.workspace.name, today });
+    const text = flags.format === 'json' ? JSON.stringify(d, null, 2) + '\n' : digestMarkdown(d);
+    if (typeof flags.out === 'string') {
+      const dest = join(root, flags.out);
+      if (existsSync(dest)) die(`${flags.out} already exists. Never overwritten: choose another --out or delete it first.`);
+      mkdirSync(dirname(dest), { recursive: true });
+      writeFileSync(dest, text);
+      console.log(`Wrote the digest to ${flags.out}`);
+    } else process.stdout.write(text);
     break;
   }
 
