@@ -11,7 +11,7 @@
         "exit": 0,
         "signal": null,
         "timedOut": false,
-        "seconds": 27.2
+        "seconds": 28.7
       },
       "failed": []
     },
@@ -24,7 +24,7 @@
         "exit": 0,
         "signal": null,
         "timedOut": false,
-        "seconds": 13.2
+        "seconds": 22.5
       },
       "failed": []
     },
@@ -37,7 +37,7 @@
         "exit": 0,
         "signal": null,
         "timedOut": false,
-        "seconds": 24.6
+        "seconds": 17.6
       },
       "failed": []
     },
@@ -50,7 +50,7 @@
         "exit": 0,
         "signal": null,
         "timedOut": false,
-        "seconds": 31.4
+        "seconds": 33.5
       },
       "failed": []
     },
@@ -63,7 +63,7 @@
         "exit": 0,
         "signal": null,
         "timedOut": false,
-        "seconds": 29.5
+        "seconds": 26
       },
       "failed": []
     },
@@ -76,7 +76,7 @@
         "exit": 0,
         "signal": null,
         "timedOut": false,
-        "seconds": 34.5
+        "seconds": 34.3
       },
       "failed": []
     },
@@ -89,7 +89,7 @@
         "exit": 0,
         "signal": null,
         "timedOut": false,
-        "seconds": 79.8
+        "seconds": 75.1
       },
       "failed": []
     },
@@ -102,7 +102,7 @@
         "exit": 0,
         "signal": null,
         "timedOut": false,
-        "seconds": 32.6
+        "seconds": 31.1
       },
       "failed": []
     },
@@ -115,7 +115,7 @@
         "exit": 0,
         "signal": null,
         "timedOut": false,
-        "seconds": 44.1
+        "seconds": 44.4
       },
       "failed": []
     },
@@ -128,7 +128,7 @@
         "exit": 0,
         "signal": null,
         "timedOut": false,
-        "seconds": 16
+        "seconds": 14.8
       },
       "failed": []
     }

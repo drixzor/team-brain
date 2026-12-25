@@ -89,7 +89,7 @@ summary (it refuses to overwrite).
 
 | Tool | Version / model | Date | Runs | Result |
 |---|---|---|---|---|
-| Claude Code | CLI 2.1.358, default model `claude-fable-5` | 2026-12-25 | 3 | **10/10 scenarios in every run** (30/30), against the rules as shipped in commit `83e74f9`. Raw results: `conformance/results/claude-code-*-run{1,2,3}.json` |
+| Claude Code | CLI 2.1.358, default model `claude-fable-5` | 2026-12-25 | 3 | **10/10 scenarios in every run** (30/30), against the rules as shipped in commit `8f6dc69`. Raw results: `conformance/results/claude-code-*-run{1,2,3}.json` |
 
 Command used: `claude -p --permission-mode acceptEdits --allowedTools "Bash,Read,Write,Edit,Glob,Grep" --add-dir {outside} --no-session-persistence`
 (`{outside}` is the folder the scenario's input files are in).

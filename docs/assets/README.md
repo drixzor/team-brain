@@ -13,7 +13,7 @@ Everything in this folder is generated, so it can be refreshed whenever the CLI 
 
 | File | What it is |
 |---|---|
-| `banner.png`, `logo.svg` | Project banner and mark (original artwork) |
+| `banner.webp`, `logo.svg` | Project banner (hand-made artwork, not generated) and mark |
 | `works-with-ai.png`, `works-with-storage.png` | "Works with" strips built from `logos/` |
 | `screenshots/*.png` | Terminal screenshots rendered from **real `tb` output** |
 | `src/` | The generators (below) and the captured text the screenshots are drawn from |

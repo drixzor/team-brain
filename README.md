@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner.png" alt="team-brain: a git-native operating system for teams that work with AI agents" width="100%">
+  <img src="docs/assets/banner.webp" alt="team-brain: a git-native operating system for teams that work with AI agents" width="100%">
 </p>
 
 <p align="center">

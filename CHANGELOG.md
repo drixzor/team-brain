@@ -9,6 +9,9 @@ The front-matter schema and action-item id scheme are part of the public contrac
 ### Added
 - `tb lead ai`: AI-assisted leads. Any agent command reads a scratch copy of the indexed documents and answers with JSON; only validated, evidence-backed items reach the inbox, marked AI-suggested. Briefs `gaps` and `consistency`. The command is never read from the repository. See `docs/LEADS.md`.
 
+### Changed
+- New README banner (`docs/assets/banner.webp`); the generated one and its generator code are removed.
+
 ### Fixed
 - Stale statements in `ROADMAP.md`, `MCP.md` and `UI.md` about suggestion edits, scenario counts and the Inbox page (found by the consistency lead).
 

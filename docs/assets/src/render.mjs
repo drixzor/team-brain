@@ -104,31 +104,9 @@ const STORAGE = [
   { name: 'SFTP', text: 'SFTP' }, { name: 'Local / NAS', text: 'Folder' }, { name: '+ 60 more', icon: 'rclone', sub: 'via rclone' },
 ];
 
-// ---------- banner ----------
-const nodes = [[1010, 70, 9], [1120, 150, 6], [940, 200, 7], [1060, 255, 11], [1180, 85, 5], [880, 110, 5], [1150, 290, 6], [980, 310, 5]];
-const edges = [[0, 1], [0, 2], [2, 3], [1, 3], [0, 4], [0, 5], [3, 6], [3, 7], [2, 5], [1, 4]];
-const bannerHtml = `<!doctype html><meta charset="utf-8"><style>${BASE_CSS}
-  #frame{width:1280px;height:360px;position:relative;overflow:hidden;color:#fff;
-    background:radial-gradient(900px 420px at 88% 20%,rgba(147,51,234,.55),transparent 60%),radial-gradient(700px 400px at 0% 110%,rgba(79,70,229,.55),transparent 60%),#0b1020}
-  .grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:44px 44px;
-    -webkit-mask-image:linear-gradient(90deg,transparent 30%,#000 100%);mask-image:linear-gradient(90deg,transparent 30%,#000 100%)}
-  .copy{position:absolute;left:72px;top:58px;width:760px}
-  .brand{display:flex;align-items:center;gap:22px} .brand img{width:92px;height:92px;border-radius:24px;box-shadow:0 14px 40px rgba(99,70,229,.55)}
-  h1{margin:0;font-size:78px;line-height:1;letter-spacing:-.035em;font-weight:800}
-  .tag{margin:26px 0 0;font-size:26px;line-height:1.35;color:#d6dbff;font-weight:500;max-width:700px}
-  .pills{display:flex;gap:12px;margin-top:28px} .pill{padding:9px 16px;border-radius:999px;font-size:15px;font-weight:600;color:#e0e4ff;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18)}
-  svg{position:absolute;right:0;top:0}
-  </style><div id="frame"><div class="grid"></div>
-  <svg width="520" height="360" viewBox="760 0 520 360">${edges.map(([a, b]) => `<line x1="${nodes[a][0]}" y1="${nodes[a][1]}" x2="${nodes[b][0]}" y2="${nodes[b][1]}" stroke="#a5b4fc" stroke-opacity=".45" stroke-width="2"/>`).join('')}
-  ${nodes.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r * 2.4}" fill="#8b5cf6" fill-opacity=".16"/><circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/>`).join('')}</svg>
-  <div class="copy"><div class="brand"><img src="${mark}"><h1>team-brain</h1></div>
-  <p class="tag">A git-native operating system<br>for teams that work with AI agents.</p>
-  <div class="pills"><span class="pill">Model-agnostic</span><span class="pill">Plain files + git</span><span class="pill">Zero dependencies</span></div></div></div>`;
-
 // ---------- run ----------
 const read = (f) => readFileSync(join(SHOTS, f), 'utf8');
 const JOBS = [
-  { out: 'banner.png', html: bannerHtml },
   { out: 'works-with-ai.png', html: stripHtml(AI, 4, 880) },
   { out: 'works-with-storage.png', html: stripHtml(STORAGE, 6, 1100) },
   { out: 'screenshots/guardrail.png', html: windowHtml({ title: 'my-workspace — git commit', body: termBody(read('guardrail.ansi')), width: 1200 }) },
