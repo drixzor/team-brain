@@ -28,11 +28,11 @@ Done and tested:
 - Vertical packs (agency, consulting, law, research) with contract tests.
 - A read-only local web UI (`tb ui`): dashboard, projects, action items, digest, search; localhost-only. See `UI.md`.
 - Offline exports (ICS, CSV, Markdown, JSON, GitHub issue payloads) and a weekly digest.
-- A conformance suite with seven scenarios (nine in v0.3), graders verified both ways, and a runner for any agent CLI.
+- A conformance suite with seven scenarios (ten in v0.4), graders verified both ways, and a runner for any agent CLI.
 - CI on Linux, macOS and Windows, Node 20 and 22, with real rclone.
 
 Known gaps, stated plainly:
-- Only Claude Code has been run through the conformance suite (3 runs of all nine scenarios, all passed). Cursor, Copilot, Codex and Gemini CLI have not.
+- Only Claude Code has been run through the conformance suite (3 runs of all ten scenarios, all passed). Cursor, Copilot, Codex and Gemini CLI have not.
 - The MCP protocol is tested with a scripted client and Claude Code recognises `.mcp.json`, but a full tool
   call inside Claude Code, and the Cursor and Gemini CLI configs in the real applications, are untested.
 - `docs/AI-TOOLS.md` is compiled from vendor documentation, not from hands-on tests.
@@ -68,8 +68,10 @@ team view that masks restricted material, and a push guard for the shared remote
 offer (never an automatic action) to mute a rule you keep dismissing. Scheduling is cron or any task runner. See
 [`LEADS.md`](LEADS.md). A read-only Inbox page in `tb ui`.
 
-**Still ahead:** leads that use an AI model to draft or prioritise (they would go through suggestions, never write
-directly), more leads (sales, content), notifications, and machine sync for new teammates.
+**Also done:** AI-assisted leads (`tb lead ai`, briefs `gaps` and `consistency`): any agent command, run on a scratch
+copy, answers validated and evidence required. See [`LEADS.md`](LEADS.md).
+
+**Still ahead:** AI leads that draft replies (those would go through suggestions, never write directly), more leads (sales, content), notifications, and machine sync for new teammates.
 
 ## Always
 

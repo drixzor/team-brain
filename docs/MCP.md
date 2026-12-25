@@ -15,7 +15,7 @@ writes a file. Anything an agent *changes* goes through ordinary files and `tb`,
 pre-commit hook still apply.
 
 **Optional, off by default:** start it with `--allow-suggest` and it gains one extra tool, `tb_suggest`, which
-saves a *pending* suggestion of new markdown files for a person to approve in a terminal. It still cannot change
+saves a *pending* suggestion of new markdown files, or edits to existing ones, for a person to approve in a terminal. It still cannot change
 the workspace, and there is no approve tool. See [`APPROVALS.md`](APPROVALS.md).
 
 ## Tools

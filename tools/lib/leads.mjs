@@ -14,6 +14,7 @@ import { dirname, join } from 'node:path';
 import { listProjects, openActions } from './index.mjs';
 import { runCheck } from './check.mjs';
 import { listSuggestions } from './suggestions.mjs';
+import { aiRuleNames } from './briefs.mjs';
 
 export const inboxFile = (root) => join(root, '.team-brain', 'inbox.json');
 const iso = (d) => d.toISOString().slice(0, 10);
@@ -73,8 +74,8 @@ export const LEADS = {
   },
 };
 
-export const ruleNames = () => Object.values(LEADS).flatMap((l) => Object.keys(l.rules));
-const idOf = (key) => `I-${createHash('sha256').update(key).digest('hex').slice(0, 8)}`;
+export const ruleNames = () => [...Object.values(LEADS).flatMap((l) => Object.keys(l.rules)), ...aiRuleNames()];
+export const idOf = (key) => `I-${createHash('sha256').update(key).digest('hex').slice(0, 8)}`;
 
 export function loadInbox(root) {
   try {
@@ -82,7 +83,7 @@ export function loadInbox(root) {
     return { items: Array.isArray(j.items) ? j.items : [], muted: Array.isArray(j.muted) ? j.muted : [], lastRun: j.lastRun ?? null };
   } catch { return { items: [], muted: [], lastRun: null }; }
 }
-function saveInbox(root, inbox) {
+export function saveInbox(root, inbox) {
   const f = inboxFile(root); mkdirSync(dirname(f), { recursive: true });
   const t = `${f}.${process.pid}.tmp`; writeFileSync(t, JSON.stringify(inbox, null, 2) + '\n'); renameSync(t, f);
 }

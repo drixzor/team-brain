@@ -16,6 +16,8 @@ import { listPacks, applyPack } from './lib/packs.mjs';
 import { buildIndex, search, openActions, recent } from './lib/index.mjs';
 import { toCsv, toMarkdown, toIcs, toGithubIssues } from './lib/export.mjs';
 import { buildDigest, digestMarkdown } from './lib/digest.mjs';
+import { runAiLead } from './lib/ailead.mjs';
+import { AI_BRIEFS } from './lib/briefs.mjs';
 import { LEADS, runLeads, listInbox, decide, setMuted, clean as safe } from './lib/leads.mjs';
 import { planPush, runPush } from './lib/push.mjs';
 import { suggest, listSuggestions, getSuggestion, approve, reject, undo, undoPlan, describeChanges, shortDigest } from './lib/suggestions.mjs';
@@ -66,6 +68,7 @@ const HELP = `tb ${VERSION} — team-brain
         Review suggestions (edits are shown as a diff). approve and undo need a person at a terminal.
   tb push [--message "…"] [--dry-run] [--no-push]   Commit the safe changes, rebase onto the team's work, push. Holds back restricted/heavy/secret files; never forces.
   tb lead list | run [--lead <name>] [--today YYYY-MM-DD] [--json]     Run the leads: they read the workspace and fill your private inbox.
+  tb lead ai [--brief gaps|consistency] --agent "<command>" (or TB_LEAD_AGENT)   Let an AI agent look for gaps and inconsistencies. It reads a scratch copy and can only add inbox items.
   tb inbox [--all] [--json] | done|dismiss|reopen <id> | snooze <id> --until YYYY-MM-DD|--days N | mute|unmute <rule>
         Your private to-do list (.team-brain/inbox.json, never in git). See docs/LEADS.md.
   tb hooks install                            Enable the pre-commit guard (git config core.hooksPath .githooks).
@@ -78,7 +81,7 @@ function parseArgs(argv) {
     if (a.startsWith('--')) {
       const [k, inline] = a.slice(2).split('=');
       if (inline !== undefined) flags[k] = inline;
-      else if (argv[i + 1] !== undefined && !argv[i + 1].startsWith('--') && ['name', 'client', 'date', 'count', 'title', 'port', 'pack', 'format', 'out', 'today', 'project', 'type', 'limit', 'from', 'by', 'reason', 'spec', 'digest', 'message', 'until', 'lead', 'note', 'assignee', 'status', 'days', 'root'].includes(k)) flags[k] = argv[++i];
+      else if (argv[i + 1] !== undefined && !argv[i + 1].startsWith('--') && ['name', 'client', 'date', 'count', 'title', 'port', 'pack', 'format', 'out', 'today', 'project', 'type', 'limit', 'from', 'by', 'reason', 'spec', 'digest', 'message', 'until', 'lead', 'note', 'agent', 'brief', 'timeout', 'assignee', 'status', 'days', 'root'].includes(k)) flags[k] = argv[++i];
       else flags[k] = true;
     } else pos.push(a);
   }
@@ -247,8 +250,20 @@ switch (cmd) {
   }
   case 'lead': {
     const action = sub ?? 'list';
-    if (action === 'list') { for (const [n, l] of Object.entries(LEADS)) { console.log(`${bold(n)}  ${l.about}`); for (const [r, d] of Object.entries(l.rules)) console.log(`  ${cyan(r)}  ${dim(d)}`); } break; }
-    if (action !== 'run') die('usage: tb lead list | tb lead run [--lead <name>]', 2);
+    if (action === 'list') { for (const [n, b] of Object.entries(AI_BRIEFS)) console.log(`${bold(`ai:${n}`)}  ${b.about} ${dim('(needs an agent: tb lead ai)')}`);
+      for (const [n, l] of Object.entries(LEADS)) { console.log(`${bold(n)}  ${l.about}`); for (const [r, d] of Object.entries(l.rules)) console.log(`  ${cyan(r)}  ${dim(d)}`); } break; }
+    if (action === 'ai') {
+      const cmd = typeof flags.agent === 'string' ? flags.agent : process.env.TB_LEAD_AGENT;
+      const r = runAiLead(root, config, buildIndex(root, config), { brief: typeof flags.brief === 'string' ? flags.brief : 'gaps', command: cmd, timeoutSec: Number(flags.timeout) || undefined });
+      if (flags.json) { console.log(JSON.stringify(r, null, 2)); if (!r.ok) process.exit(1); break; }
+      if (!r.ok) die(r.error, 1);
+      console.log(`${green('Ran')} the ${r.brief} lead over ${r.documents} document(s) in ${r.seconds}s: ${r.opened.length} new item(s), ${r.repeated} already known, ${r.dropped.length} dropped.`);
+      for (const i of r.opened) console.log(`  ${cyan(i.id)} ${i.severity === 'high' ? red('!') : ' '} ${safe(i.title)}  ${dim('AI-suggested')}`);
+      for (const d of r.dropped) console.log(dim(`  dropped: ${safe(d.title, 80)} (${d.reason})`));
+      if (r.opened.length) console.log(dim('Check the evidence before acting: tb inbox'));
+      break;
+    }
+    if (action !== 'run') die('usage: tb lead list | tb lead run [--lead <name>] | tb lead ai --agent "<command>"', 2);
     const r = runLeads(root, config, buildIndex(root, config), { today: typeof flags.today === 'string' ? flags.today : undefined, only: typeof flags.lead === 'string' ? flags.lead : undefined });
     if (!r.ok) die(r.error, 2);
     if (flags.json) { console.log(JSON.stringify(r, null, 2)); break; }
@@ -273,7 +288,8 @@ switch (cmd) {
     if (!v.lastRun) { console.log('The inbox is empty and the leads have not run yet. Try: tb lead run'); break; }
     if (!v.items.length) console.log(`Nothing needs you. ${dim(`(leads last ran ${v.lastRun.today})`)}`);
     for (const i of v.items) {
-      console.log(`${cyan(i.id)} ${i.severity === 'high' ? red('!') : ' '} ${safe(i.title)}  ${dim(`${i.status}${i.until ? ` until ${i.until}` : ''} · ${i.lead}/${i.rule}${i.project ? ` · ${safe(i.project, 60)}` : ''}`)}`);
+      console.log(`${cyan(i.id)} ${i.severity === 'high' ? red('!') : ' '} ${safe(i.title)}  ${dim(`${i.status}${i.until ? ` until ${i.until}` : ''} · ${i.ai ? 'AI · ' : ''}${i.lead}/${i.rule}${i.project ? ` · ${safe(i.project, 60)}` : ''}`)}`);
+      if (Array.isArray(i.evidence) && i.evidence.length) console.log(`      ${dim('evidence:')} ${i.evidence.slice(0, 4).map((e) => safe(e, 120)).join(', ')}`);
       console.log(`      ${safe(i.detail, 300)}${i.note ? dim(`  [${safe(i.note, 100)}]`) : ''}`);
     }
     if (v.muted.length) console.log(dim(`muted rules: ${v.muted.join(', ')}`));

@@ -128,8 +128,8 @@ const views = {
     const sub = 'What the leads found that needs a person. Decide in a terminal: this page only shows the list and cannot change anything.';
     if (!v.lastRun) return [head('Leads', 'Inbox', sub), empty('The leads have not run yet.'), h('pre', {}, 'tb lead run')];
     const card = (i) => h('div', { class: 'card' }, h('div', { class: 't' }, i.title),
-      h('div', { class: 'meta' }, chip(i.severity === 'high' ? 'important' : 'normal', i.severity === 'high' ? 'bad' : ''), chip(`${i.lead}/${i.rule}`), i.status === 'snoozed' ? chip(`snoozed until ${i.until}`, 'warn') : null, i.project ? h('span', {}, i.project) : null, h('span', {}, `since ${i.firstSeen}`)),
-      h('div', { class: 'snip' }, i.detail), i.ref ? h('div', { class: 'snip mono' }, i.ref) : null,
+      h('div', { class: 'meta' }, chip(i.severity === 'high' ? 'important' : 'normal', i.severity === 'high' ? 'bad' : ''), chip(`${i.lead}/${i.rule}`), i.ai ? chip('AI-suggested: check the evidence', 'warn') : null, i.status === 'snoozed' ? chip(`snoozed until ${i.until}`, 'warn') : null, i.project ? h('span', {}, i.project) : null, h('span', {}, `since ${i.firstSeen}`)),
+      h('div', { class: 'snip' }, i.detail), i.evidence.length ? h('div', { class: 'snip mono' }, 'evidence: ' + i.evidence.join('  ·  ')) : null, !i.evidence.length && i.ref ? h('div', { class: 'snip mono' }, i.ref) : null,
       h('div', { class: 'snip mono' }, `tb inbox done ${i.id}   ·   tb inbox dismiss ${i.id}   ·   tb inbox snooze ${i.id} --days 7`));
     return [head('Leads', 'Inbox', sub + ` Leads last ran for ${v.lastRun.today}.`),
       sect('Needs you', v.items.length), v.items.length ? v.items.map(card) : empty('Nothing needs you right now.'),

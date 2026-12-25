@@ -233,6 +233,7 @@ flowchart LR
 | `tb find <words>` · `tb actions` · `tb recent` | Search, open action items, what changed lately |
 | `tb mcp` | Start the read-only MCP server on stdio |
 | `tb lead run` · `tb inbox [done\|dismiss\|snooze\|mute]` | Deterministic leads (delivery, hygiene) fill a private inbox of what needs you; schedule with cron |
+| `tb lead ai --agent "<cmd>"` | Optional: any AI agent reads a scratch copy and raises evidence-backed gaps and inconsistencies into the inbox |
 | `tb push [--dry-run]` | Commit the safe files, rebase onto the team's work, push; holds back restricted, heavy and secret files, never forces |
 | `tb suggest add\|edit <path> --from <file>` · `tb suggestions list\|show\|approve\|reject\|undo` | Agents suggest new files or edits; a person approves (and can undo) in a terminal |
 | `tb ui [--port]` | Read-only local dashboard (localhost only) |
@@ -279,11 +280,11 @@ want AI agents to file, summarise and follow up without making a mess.
 
 **Built (v0.4.0):** the convention and CLI, a read-only index with an MCP server, a
 read-only local web UI (`tb ui`), `tb init`/npx, vertical packs, offline exports and digest, approval for new
-files and edits with a diff and undo (`tb suggest`), a guarded `tb push`, deterministic leads with a private inbox, and a conformance suite. CI runs the tests on Linux, macOS and Windows with Node 20 and 22,
+files and edits with a diff and undo (`tb suggest`), a guarded `tb push`, deterministic leads with a private inbox, optional AI-assisted leads (`tb lead ai`, run on a scratch copy), and a conformance suite. CI runs the tests on Linux, macOS and Windows with Node 20 and 22,
 against real rclone on Linux and macOS.
 
 **Not built:** deleting or renaming through suggestions, approving from the web UI, semantic search, two-way sync with
-trackers, and conformance results for any tool other than Claude Code. Next: leads that use an AI model (through suggestions, never writing directly) and notifications. See [`docs/ROADMAP.md`](docs/ROADMAP.md) for what is done, what is untested
+trackers, and conformance results for any tool other than Claude Code. Next: AI leads that draft replies (through suggestions, never writing directly) and notifications. See [`docs/ROADMAP.md`](docs/ROADMAP.md) for what is done, what is untested
 and what is deferred.
 
 ## Contributing

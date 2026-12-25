@@ -4,6 +4,14 @@ All notable changes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic versioning.
 The front-matter schema and action-item id scheme are part of the public contract.
 
+## [Unreleased]
+
+### Added
+- `tb lead ai`: AI-assisted leads. Any agent command reads a scratch copy of the indexed documents and answers with JSON; only validated, evidence-backed items reach the inbox, marked AI-suggested. Briefs `gaps` and `consistency`. The command is never read from the repository. See `docs/LEADS.md`.
+
+### Fixed
+- Stale statements in `ROADMAP.md`, `MCP.md` and `UI.md` about suggestion edits, scenario counts and the Inbox page (found by the consistency lead).
+
 ## [0.4.0] - 2026-12-25
 
 First tagged release. It includes everything from the untagged 0.2.0 and 0.3.0 below.
