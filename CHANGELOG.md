@@ -11,6 +11,7 @@ The front-matter schema and action-item id scheme are part of the public contrac
 - Read-only workspace index with `tb find`, `tb actions`, `tb recent`, and a zero-dependency MCP server (`tools/mcp.mjs`, `tb mcp`) with six tools. Client configs for Claude Code, Cursor and Gemini CLI. Restricted files are never indexed or served. See `docs/MCP.md`.
 - Vertical packs (`agency`, `consulting`, `law`, `research`), `tb pack list|apply`, `tb new-doc`, and contract tests every pack must pass. See `docs/PACKS.md`.
 - `tb export actions` (json, csv, md, ics, github-issues) and `tb digest`, all offline. See `docs/INTEGRATIONS.md`.
+- `tb ui`: read-only local dashboard (home, projects, action items, recent, weekly digest, document view, `Ctrl/Cmd+K` search; light and dark). Localhost-only, Host-header check, GET-only, strict CSP, no external requests, never serves restricted files. See `docs/UI.md`. Demo GIF and screenshots use a fictional showcase workspace (`docs/assets/src/showcase.mjs`).
 - Conformance suite (`conformance/`, `npm run conformance`): seven scenarios, deterministic file graders, an agent runner, and built-in `reference` and `noop` agents. See `docs/CONFORMANCE.md`.
 - Real-rclone integration tests; CI matrix on Linux, macOS and Windows with Node 20 and 22; `.gitattributes` (LF everywhere).
 - Demo GIF in the README.

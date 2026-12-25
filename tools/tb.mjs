@@ -45,6 +45,7 @@ const HELP = `tb ${VERSION} — team-brain
         Open action items (pending, in-progress) by default.
   tb recent [--days N] [--project <slug>] [--json]
         Documents dated in the last N days (default 14).
+  tb ui [--port 4321]                         Open a read-only local web view (projects, search, actions, digest).
   tb mcp [--root <dir>]                       Start the read-only MCP server on stdio (see docs/MCP.md).
   tb new-doc <project> <template> <slug> [--title "…"] [--date YYYY-MM-DD]
         Create a document from any template in _templates/ (it names its own target path).
@@ -64,7 +65,7 @@ function parseArgs(argv) {
     if (a.startsWith('--')) {
       const [k, inline] = a.slice(2).split('=');
       if (inline !== undefined) flags[k] = inline;
-      else if (argv[i + 1] !== undefined && !argv[i + 1].startsWith('--') && ['name', 'client', 'date', 'count', 'title', 'pack', 'format', 'out', 'today', 'project', 'type', 'limit', 'assignee', 'status', 'days', 'root'].includes(k)) flags[k] = argv[++i];
+      else if (argv[i + 1] !== undefined && !argv[i + 1].startsWith('--') && ['name', 'client', 'date', 'count', 'title', 'port', 'pack', 'format', 'out', 'today', 'project', 'type', 'limit', 'assignee', 'status', 'days', 'root'].includes(k)) flags[k] = argv[++i];
       else flags[k] = true;
     } else pos.push(a);
   }
@@ -96,6 +97,15 @@ if (cmd === 'init') {
   process.exit(0);
 }
 
+if (cmd === 'ui') {
+  const { createUiServer } = await import('./lib/uiserver.mjs');
+  const r0 = findRoot();
+  const srv = createUiServer({ root: r0, config: loadConfig(r0) });
+  const port = flags.port === undefined ? 4321 : Number(flags.port);
+  srv.on('error', (e) => die(e.code === 'EADDRINUSE' ? `port ${port} is in use. Try: tb ui --port ${port + 1}` : e.message));
+  srv.listen(port, '127.0.0.1', () => console.log(`team-brain UI (read-only, this computer only): http://localhost:${srv.address().port}\nCtrl+C to stop.`));
+  await new Promise(() => {});
+}
 if (cmd === 'mcp') { await import('./mcp.mjs'); await new Promise(() => {}); }
 
 const root = findRoot();

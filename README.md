@@ -41,6 +41,22 @@ named file and the next free action-item id, and writes this:
 Every field is a stable, documented name. The action items are greppable
 (`grep -rl "^type: action-item" projects/`), so scripts, dashboards or a CRM can read them with no parser at all.
 
+## A dashboard for the people who don't use a terminal
+
+`tb ui` serves a read-only dashboard on `localhost`: projects, overdue and open action items, recent documents, a
+weekly digest and instant search (`Ctrl/Cmd+K`), in light and dark. It can't change anything and never shows
+restricted files. [`docs/UI.md`](docs/UI.md)
+
+<p align="center">
+  <img src="docs/assets/ui-demo.gif" alt="Dashboard walkthrough using fictional demo data" width="760">
+</p>
+<p align="center">
+  <img src="docs/assets/screenshots/ui-home.png" alt="Dashboard home" width="375">
+  <img src="docs/assets/screenshots/ui-home-light.png" alt="Dashboard home, light theme" width="375">
+</p>
+
+*All data shown is fictional.*
+
 ## Why
 
 AI agents now do real work inside team folders: filing notes, writing reports, tracking tasks. Left alone
@@ -211,6 +227,7 @@ flowchart LR
 | `tb next-id [--date] [--count]` | Next free `AI-YYYY-MM-DD-NNN` id(s) |
 | `tb find <words>` · `tb actions` · `tb recent` | Search, open action items, what changed lately |
 | `tb mcp` | Start the read-only MCP server on stdio |
+| `tb ui [--port]` | Read-only local dashboard (localhost only) |
 | `tb pack list\|apply <name>` | Vertical presets: agency, consulting, law, research |
 | `tb export actions --format …` · `tb digest` | Offline exports and a weekly digest |
 | `tb storage test [--write]` | Check the storage connection before the first push |
@@ -231,6 +248,7 @@ Run as `node tools/tb.mjs …` or `npm run tb -- …`. Zero dependencies; colour
 | [`docs/ACCESS.md`](docs/ACCESS.md) | Keeping sensitive files out of the shared repo, and the honest limits |
 | [`docs/ADOPTING.md`](docs/ADOPTING.md) | Bringing in what you already have |
 | [`docs/MCP.md`](docs/MCP.md) · [`docs/PACKS.md`](docs/PACKS.md) · [`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md) | The MCP server, vertical packs, exports and the digest |
+| [`docs/UI.md`](docs/UI.md) | The local dashboard and its safety model |
 | [`docs/CONFORMANCE.md`](docs/CONFORMANCE.md) | Testing whether your AI tool follows the rules |
 | [`.claude/skills/`](.claude/skills/) | The `setup`, `meeting` and `adopt` playbooks (plain markdown) |
 

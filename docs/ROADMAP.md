@@ -38,7 +38,7 @@ Known gaps, stated plainly:
 - The GitHub issue recipe in `docs/INTEGRATIONS.md` has not been run against GitHub.
 - Only rclone's local backend has been exercised for real; cloud backends are covered by the provider guides.
 
-Deferred from the original v0.2 sketch: a local web UI, a daily standup page, `storage_health` as an MCP tool.
+Deferred from the original v0.2 sketch: a daily standup page, `storage_health` as an MCP tool.
 
 ## v0.3: safe writes
 
