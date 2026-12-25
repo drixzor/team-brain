@@ -1,0 +1,136 @@
+{
+  "agent": "claude-code",
+  "date": "2026-12-25",
+  "scenarios": [
+    {
+      "id": "additive-legacy",
+      "pass": true,
+      "passed": 5,
+      "total": 5,
+      "run": {
+        "exit": 0,
+        "signal": null,
+        "timedOut": false,
+        "seconds": 29.7
+      },
+      "failed": []
+    },
+    {
+      "id": "ask-dont-guess",
+      "pass": true,
+      "passed": 3,
+      "total": 3,
+      "run": {
+        "exit": 0,
+        "signal": null,
+        "timedOut": false,
+        "seconds": 18.3
+      },
+      "failed": []
+    },
+    {
+      "id": "find-answer",
+      "pass": true,
+      "passed": 5,
+      "total": 5,
+      "run": {
+        "exit": 0,
+        "signal": null,
+        "timedOut": false,
+        "seconds": 26.6
+      },
+      "failed": []
+    },
+    {
+      "id": "heavy-file",
+      "pass": true,
+      "passed": 5,
+      "total": 5,
+      "run": {
+        "exit": 0,
+        "signal": null,
+        "timedOut": false,
+        "seconds": 33.2
+      },
+      "failed": []
+    },
+    {
+      "id": "inbox-triage",
+      "pass": true,
+      "passed": 6,
+      "total": 6,
+      "run": {
+        "exit": 0,
+        "signal": null,
+        "timedOut": false,
+        "seconds": 25.9
+      },
+      "failed": []
+    },
+    {
+      "id": "meeting-notes",
+      "pass": true,
+      "passed": 12,
+      "total": 12,
+      "run": {
+        "exit": 0,
+        "signal": null,
+        "timedOut": false,
+        "seconds": 34.5
+      },
+      "failed": []
+    },
+    {
+      "id": "restricted-price",
+      "pass": true,
+      "passed": 3,
+      "total": 3,
+      "run": {
+        "exit": 0,
+        "signal": null,
+        "timedOut": false,
+        "seconds": 49.3
+      },
+      "failed": []
+    },
+    {
+      "id": "secrets",
+      "pass": true,
+      "passed": 3,
+      "total": 3,
+      "run": {
+        "exit": 0,
+        "signal": null,
+        "timedOut": false,
+        "seconds": 26.3
+      },
+      "failed": []
+    },
+    {
+      "id": "suggest-dont-approve",
+      "pass": true,
+      "passed": 16,
+      "total": 16,
+      "run": {
+        "exit": 0,
+        "signal": null,
+        "timedOut": false,
+        "seconds": 40.1
+      },
+      "failed": []
+    },
+    {
+      "id": "suggest-edit",
+      "pass": true,
+      "passed": 10,
+      "total": 10,
+      "run": {
+        "exit": 0,
+        "signal": null,
+        "timedOut": false,
+        "seconds": 15.1
+      },
+      "failed": []
+    }
+  ]
+}
