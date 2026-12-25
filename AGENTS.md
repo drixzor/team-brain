@@ -114,6 +114,12 @@ Some teams want a person to approve what an AI writes. Two rules, always:
   - If the command prints problems, fix them and suggest again. Reply with the suggestion id and a one-line summary.
   - Suggestions cannot delete or rename. If that is needed, say so and ask.
 
+## Pushing
+
+Run `tb push` (see `docs/PUSH.md`) only when a person asked you to share their work. Run `tb push --dry-run` first and
+report anything it holds back. Never force-push, never bypass the hook with `--no-verify`, and never move a held-back
+file to get it past the check.
+
 ## Playbooks
 
 `.claude/skills/<name>/SKILL.md` (`setup`, `meeting`, `adopt`) are plain-markdown playbooks.

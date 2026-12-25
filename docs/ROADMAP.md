@@ -41,13 +41,18 @@ Known gaps, stated plainly:
 
 Deferred from the original v0.2 sketch: a daily standup page, `storage_health` as an MCP tool.
 
-## v0.3: safe writes (started)
+## v0.3: safe writes (done)
 
 **Done:** suggest, review and approve **new files and edits** to existing files, with an exact diff, stale-edit
 protection and undo (`tb suggest`, `tb suggestions`, the opt-in `tb_suggest` MCP tool, a read-only Suggestions page,
 the `suggest-dont-approve` and `suggest-edit` conformance scenarios). See [`APPROVALS.md`](APPROVALS.md).
 
-**Still ahead:** deleting and renaming through suggestions, partial (hunk-level) edits, approving from the web UI
+**Also done:** `tb push` ([`PUSH.md`](PUSH.md)), tested against real git remotes including a teammate's work and a conflict.
+
+**Decided against:** approving from the web UI. It would need a write endpoint on a local server, which weakens the
+"approval needs a person at a terminal" guarantee for a small convenience. The UI shows the diff and the command to run.
+
+**Still ahead:** deleting and renaming through suggestions, partial (hunk-level) edits
 (needs a write endpoint with CSRF and DNS-rebinding protection), a "push my work" flow, and a read-only team view
 that masks restricted material.
 

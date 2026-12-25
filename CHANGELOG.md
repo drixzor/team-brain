@@ -8,6 +8,7 @@ The front-matter schema and action-item id scheme are part of the public contrac
 
 ### Added
 - Approval-gated writes: `tb suggest` / `tb suggestions list|show|approve|reject`. Agents suggest **new** markdown files; nothing is written until a person approves in a terminal. Validated with the `tb check` rules in a scratch copy, re-validated at approval, all-or-nothing, never overwrites, digest-confirmed. See `docs/APPROVALS.md`.
+- `tb push`: commit the safe files, rebase onto the team's work and push. Holds back restricted, oversized, raw-media and secret-looking files; refuses over staged changes; aborts a conflicted rebase; never forces. `--dry-run` and `--no-push`. See `docs/PUSH.md`.
 - Suggested **edits** to existing markdown files: `tb suggest edit`, shown as a diff, tied to the file's exact version (stale edits are refused), restricted files excluded, and `tb suggestions undo` (refuses if anything changed since). Conformance scenario `suggest-edit` (nine scenarios now).
 - Opt-in MCP tool `tb_suggest` (`tb mcp --allow-suggest`); the default server is unchanged and read-only. No approve tool exists.
 - A read-only **Suggestions** page in `tb ui`; every suggestion is integrity-checked before it is shown.

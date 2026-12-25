@@ -16,6 +16,7 @@ import { listPacks, applyPack } from './lib/packs.mjs';
 import { buildIndex, search, openActions, recent } from './lib/index.mjs';
 import { toCsv, toMarkdown, toIcs, toGithubIssues } from './lib/export.mjs';
 import { buildDigest, digestMarkdown } from './lib/digest.mjs';
+import { planPush, runPush } from './lib/push.mjs';
 import { suggest, listSuggestions, getSuggestion, approve, reject, undo, undoPlan, describeChanges, shortDigest } from './lib/suggestions.mjs';
 import { bold, dim, red, green, yellow, cyan, OK, FAIL } from './lib/term.mjs';
 
@@ -62,6 +63,7 @@ const HELP = `tb ${VERSION} — team-brain
         Nothing is written. Checked with the same rules as tb check; see docs/APPROVALS.md.
   tb suggestions [list] | show <id> | approve <id> | reject <id> [--reason "…"] | undo <id>
         Review suggestions (edits are shown as a diff). approve and undo need a person at a terminal.
+  tb push [--message "…"] [--dry-run] [--no-push]   Commit the safe changes, rebase onto the team's work, push. Holds back restricted/heavy/secret files; never forces.
   tb hooks install                            Enable the pre-commit guard (git config core.hooksPath .githooks).
 `;
 
@@ -72,7 +74,7 @@ function parseArgs(argv) {
     if (a.startsWith('--')) {
       const [k, inline] = a.slice(2).split('=');
       if (inline !== undefined) flags[k] = inline;
-      else if (argv[i + 1] !== undefined && !argv[i + 1].startsWith('--') && ['name', 'client', 'date', 'count', 'title', 'port', 'pack', 'format', 'out', 'today', 'project', 'type', 'limit', 'from', 'by', 'reason', 'spec', 'digest', 'assignee', 'status', 'days', 'root'].includes(k)) flags[k] = argv[++i];
+      else if (argv[i + 1] !== undefined && !argv[i + 1].startsWith('--') && ['name', 'client', 'date', 'count', 'title', 'port', 'pack', 'format', 'out', 'today', 'project', 'type', 'limit', 'from', 'by', 'reason', 'spec', 'digest', 'message', 'assignee', 'status', 'days', 'root'].includes(k)) flags[k] = argv[++i];
       else flags[k] = true;
     } else pos.push(a);
   }
@@ -219,6 +221,26 @@ switch (cmd) {
     break;
   }
 
+  case 'push': {
+    if (flags['dry-run']) {
+      const pl = planPush(root, config);
+      if (flags.json) { console.log(JSON.stringify(pl, null, 2)); break; }
+      console.log(`${bold('Push plan')} ${dim(`(branch ${pl.branch ?? '?'}, remote ${pl.hasRemote ? pl.remote : 'none'}, ${pl.ahead} commit(s) not pushed yet)`)}`);
+      console.log(`  would commit: ${pl.toCommit.length} file(s)`); for (const f of pl.toCommit.slice(0, 30)) console.log(`    ${f}`);
+      for (const h of pl.held) console.log(`  ${yellow('held back')} ${h.file} ${dim(`[${h.rule}] ${h.reason}`)}`);
+      for (const b of pl.blockers) console.log(`  ${red('blocked')} ${b}`);
+      for (const q of pl.problems.slice(0, 20)) console.log(`    ${q.file}: ${q.message} ${dim(`[${q.rule}]`)}`);
+      if (pl.blockers.length) process.exit(1);
+      break;
+    }
+    const r = runPush(root, config, { message: typeof flags.message === 'string' ? flags.message : undefined, noPush: !!flags['no-push'], interactive: !!process.stdin.isTTY });
+    if (flags.json) { console.log(JSON.stringify(r, null, 2)); if (!r.ok) process.exit(1); break; }
+    for (const h of r.plan.held) console.log(`${yellow('held back')} ${h.file} ${dim(`[${h.rule}] ${h.reason}`)}`);
+    for (const x of r.steps) console.log(`${green('✓')} ${x}`);
+    if (!r.ok) { console.error(`${red('Not pushed:')} ${r.error}${r.hint ? `\n${r.hint}` : ''}`); process.exit(1); }
+    if (r.plan.held.length) console.log(dim(`${r.plan.held.length} file(s) were not committed. Handle them separately (docs/ACCESS.md, docs/STORAGE.md).`));
+    break;
+  }
   case 'check': {
     const res = runCheck(root, config, { staged: !!flags.staged, updateBaseline: !!flags['update-baseline'] });
     if (res.wroteBaseline) { console.log(`Wrote .tb-baseline.json with ${res.baselined} grandfathered violation(s). New problems will still fail.`); break; }
