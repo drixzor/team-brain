@@ -1,6 +1,6 @@
 {
   "name": "team-brain",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "A git-native operating system for teams that work with AI agents: one rules file every AI tool obeys, a deterministic file layout, and guardrails that keep agents tidy.",
   "type": "module",
   "license": "MIT",

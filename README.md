@@ -278,7 +278,7 @@ want AI agents to file, summarise and follow up without making a mess.
 
 ## Status and roadmap
 
-**Built (v0.4.0):** the convention and CLI, a read-only index with an MCP server, a
+**Built (v0.5.0):** the convention and CLI, a read-only index with an MCP server, a
 read-only local web UI (`tb ui`), `tb init`/npx, vertical packs, offline exports and digest, approval for new
 files and edits with a diff and undo (`tb suggest`), a guarded `tb push`, deterministic leads with a private inbox, optional AI-assisted leads (`tb lead ai`, run on a scratch copy), and a conformance suite. CI runs the tests on Linux, macOS and Windows with Node 20 and 22,
 against real rclone on Linux and macOS.

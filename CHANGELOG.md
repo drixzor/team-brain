@@ -4,7 +4,7 @@ All notable changes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic versioning.
 The front-matter schema and action-item id scheme are part of the public contract.
 
-## [Unreleased]
+## [0.5.0] - 2026-12-25
 
 ### Added
 - `tb lead ai`: AI-assisted leads. Any agent command reads a scratch copy of the indexed documents and answers with JSON; only validated, evidence-backed items reach the inbox, marked AI-suggested. Briefs `gaps` and `consistency`. The command is never read from the repository. See `docs/LEADS.md`.
