@@ -1,0 +1,16 @@
+$ tb new-project fjord-coffee --name Fjord Coffee Roasters --client Fjord Coffee Roasters
+projects/fjord-coffee/
+[32m  + meetings/[39m
+[32m  + notes/[39m
+[32m  + reports/[39m
+[32m  + deliverables/[39m
+[32m  + assets/thumbs/[39m
+[32m  + assets/assets.json[39m
+[32m  + README.md[39m
+
+$ tb new-meeting fjord-coffee packaging-kickoff --date 2026-03-02
+[32mCreated[39m projects/fjord-coffee/meetings/2026-03-02-packaging-kickoff.md
+First action-item id: [36mAI-2026-03-02-001[39m [2m(more: tb next-id --date 2026-03-02 --count N)[22m
+
+$ tb next-id --date 2026-03-02
+AI-2026-03-02-002

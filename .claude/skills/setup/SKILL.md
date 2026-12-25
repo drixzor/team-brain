@@ -50,10 +50,13 @@ Ask these, grouped in two or three messages:
    **Workspace profile** section: workspace name, the user's terms for project/client, which
    tools are in use, where heavy files and restricted material live. Facts only, no secrets.
 3. Delete pointer files for tools the team does not use (only if they said so).
-4. `node tools/tb.mjs hooks install` to enable the pre-commit guard.
-5. `node tools/tb.mjs new-project <slug> --name "…" --client "…"` for the first project.
-6. Offer to remove the demo project (`rm -r projects/acme-example`). Do it only on a yes.
-7. Run `node tools/tb.mjs check` and `node --test`; fix anything you broke.
+4. If they use remote storage: walk them through `docs/STORAGE-PROVIDERS.md` for their provider
+   (the user enters any credentials themselves), then run `node tools/tb.mjs storage test` and,
+   with their OK, `--write`. Fix what it reports before moving on.
+5. `node tools/tb.mjs hooks install` to enable the pre-commit guard.
+6. `node tools/tb.mjs new-project <slug> --name "…" --client "…"` for the first project.
+7. Offer to remove the demo project (`rm -r projects/acme-example`). Do it only on a yes.
+8. Run `node tools/tb.mjs check` and `node --test`; fix anything you broke.
 
 ## Finish
 

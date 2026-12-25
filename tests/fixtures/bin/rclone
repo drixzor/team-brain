@@ -1,0 +1,67 @@
+#!/usr/bin/env node
+// A tiny stand-in for rclone, used ONLY by the test suite (never shipped to users as a tool).
+// "name:some/path" maps to $FAKE_REMOTE/some/path. It implements just what tb calls.
+//   FAKE_REMOTES=a,b   names reported by `listremotes` (default: team-storage)
+//   FAKE_FAIL=auth|net|bucket   make listing fail with a typical rclone error
+import fs from 'node:fs';
+import path from 'node:path';
+
+const a = process.argv.slice(2);
+const ROOT = process.env.FAKE_REMOTE;
+const loc = (s) => (s.includes(':') && !path.isAbsolute(s) ? path.join(ROOT, s.split(':').slice(1).join(':')) : s);
+const same = (x, y) => fs.existsSync(x) && fs.existsSync(y) && fs.readFileSync(x).equals(fs.readFileSync(y));
+const positional = (args, valueFlags = []) => args.filter((x, i) => !x.startsWith('--') && !valueFlags.includes(args[i - 1]));
+const walk = (d, o = '') => (fs.existsSync(d) ? fs.readdirSync(d).flatMap((n) => (fs.statSync(path.join(d, n)).isDirectory() ? walk(path.join(d, n), `${o}${n}/`) : [`${o}${n}`])) : []);
+const VALUE = ['--contimeout', '--timeout', '--retries', '--low-level-retries', '--max-depth', '--exclude', '--files-from-raw'];
+const fail = (msg, code = 1) => { console.error(msg); process.exit(code); };
+const cmd = a[0];
+const rest = a.slice(1);
+
+if (cmd === 'version') { console.log('rclone v0-fake'); process.exit(0); }
+if (cmd === 'obscure') { console.log('obscured'); process.exit(0); }
+if (cmd === 'listremotes') { console.log((process.env.FAKE_REMOTES ?? 'team-storage').split(',').filter(Boolean).map((n) => `${n}:`).join('\n')); process.exit(0); }
+
+if (cmd === 'lsf' || cmd === 'lsd') {
+  const target = positional(rest, VALUE)[0];
+  if (process.env.FAKE_FAIL === 'auth') fail('ERROR : Failed to lsf: 403 Forbidden: AccessDenied');
+  if (process.env.FAKE_FAIL === 'net') fail('ERROR : Failed to lsf: dial tcp: lookup example.invalid: no such host');
+  const dir = loc(target);
+  if (cmd === 'lsd' && target.endsWith(':')) { fs.mkdirSync(ROOT, { recursive: true }); process.exit(0); }
+  if (!fs.existsSync(dir)) fail('ERROR : directory not found', 3);
+  fs.readdirSync(dir).forEach((n) => console.log(n));
+  process.exit(0);
+}
+if (cmd === 'rcat') {
+  const dst = loc(positional(rest, VALUE)[0]);
+  fs.mkdirSync(path.dirname(dst), { recursive: true });
+  fs.writeFileSync(dst, fs.readFileSync(0));
+  process.exit(0);
+}
+if (cmd === 'cat') { process.stdout.write(fs.readFileSync(loc(positional(rest, VALUE)[0]))); process.exit(0); }
+if (cmd === 'deletefile') { fs.rmSync(loc(positional(rest, VALUE)[0])); process.exit(0); }
+if (cmd === 'copyto') {
+  const [src, dst] = positional(rest, VALUE);
+  const d = loc(dst);
+  if (fs.existsSync(d) && !same(src, d)) fail('ERROR : immutable file modified');
+  fs.mkdirSync(path.dirname(d), { recursive: true });
+  fs.copyFileSync(src, d);
+  process.exit(0);
+}
+if (cmd === 'check') {
+  const [l, r] = positional(rest, VALUE);
+  const i = rest.indexOf('--files-from-raw');
+  const files = fs.readFileSync(rest[i + 1], 'utf8').split('\n').filter(Boolean);
+  process.exit(files.every((f) => same(path.join(l, f), path.join(loc(r), f))) ? 0 : 1);
+}
+if (cmd === 'copy') {
+  const [src, dst] = [loc(positional(rest, VALUE)[0]), positional(rest, VALUE)[1]];
+  for (const f of walk(src)) {
+    if (f === 'assets.json') continue;
+    const t = path.join(dst, f);
+    if (fs.existsSync(t)) continue;
+    fs.mkdirSync(path.dirname(t), { recursive: true });
+    fs.copyFileSync(path.join(src, f), t);
+  }
+  process.exit(0);
+}
+fail(`fake rclone: unsupported command "${cmd}"`, 2);

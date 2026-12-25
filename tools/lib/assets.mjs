@@ -27,7 +27,7 @@ export function loadEnvFile(root) {
   return env;
 }
 
-function rclone(args, opts = {}) {
+export function rclone(args, opts = {}) {
   return spawnSync('rclone', args, { encoding: 'utf8', maxBuffer: 1 << 26, ...opts });
 }
 
@@ -37,7 +37,7 @@ export function rcloneAvailable() {
 }
 
 /** Env vars that define the remote on the fly from .env (WebDAV), so no secret is ever written to a config file by us. */
-function remoteEnv(config, dotenv) {
+export function remoteEnv(config, dotenv) {
   const name = config.storage.remote;
   const base = { ...process.env };
   if (dotenv.TB_WEBDAV_URL && dotenv.TB_USER && dotenv.TB_PASSWORD) {

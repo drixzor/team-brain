@@ -71,6 +71,7 @@ All commands are `node tools/tb.mjs <command>` (Node 20+, no install step).
 | New meeting file | `tb new-meeting <project> <topic> [--date YYYY-MM-DD]` |
 | Next free action-item id | `tb next-id [--date YYYY-MM-DD] [--count N]` |
 | Validate the workspace | `tb check` (add `--staged` for what is about to be committed) |
+| Test the storage connection | `tb storage test [--write]` |
 | Push / pull heavy files | `tb assets push\|pull\|status <project>` |
 
 **Run `tb check` before you finish any task that wrote files**, and fix every error it reports.
@@ -89,7 +90,13 @@ When the user pastes raw meeting notes, **write a file; do not print the notes b
    table **and** a fenced `yaml` block with the same fields.
 6. Run `tb check`, then reply with the file path and a two-line summary. Not the contents.
 
-The `meeting` skill (`.claude/skills/meeting/`) packages this workflow.
+The `meeting` playbook (`.claude/skills/meeting/SKILL.md`) packages this workflow.
+
+## Playbooks
+
+`.claude/skills/<name>/SKILL.md` (`setup`, `meeting`, `adopt`) are plain-markdown playbooks.
+Claude Code loads them as skills; in any other tool, **read the file and follow it** when the
+task matches. Which tool reads what: `docs/AI-TOOLS.md`.
 
 ## Action items
 
@@ -124,7 +131,8 @@ One logical change per commit. Commit only when the user asks.
 
 - `docs/CONVENTIONS.md` — folder taxonomy, naming, worked examples.
 - `docs/METADATA-SCHEMA.md` — front-matter schema, `type:` vocabulary, action-item ids.
-- `docs/STORAGE.md` — heavy-asset workflow and remote setup.
+- `docs/STORAGE.md` — heavy-asset workflow and remote setup; `docs/STORAGE-PROVIDERS.md` — connect S3, B2, Drive, Dropbox, OneDrive, Nextcloud, SFTP or a local folder.
+- `docs/AI-TOOLS.md` — how each AI tool picks up these rules.
 - `docs/ACCESS.md` — restricted material and its honest limits.
 - `docs/ADOPTING.md` — bring an existing messy folder or repo into this structure.
 - `_templates/` — blank templates to copy from. Never edit a template to hold real data.

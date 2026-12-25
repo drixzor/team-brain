@@ -1,0 +1,12 @@
+$ git add -A
+$ git commit -m "Add hero render and kickoff notes"
+[31m[1mERROR[22m[39m  projects/acme-example/deliverables/hero-render.psd  [2m[size/raw-media][22m
+        Raw media / design source never belongs in git. Move it to assets/ and push it to remote storage.
+[31m[1mERROR[22m[39m  projects/acme-example/notes/Kickoff Notes.md  [2m[name/kebab-case][22m
+        "Kickoff Notes.md" is not kebab-case (lowercase words joined by hyphens, no spaces).
+[31m[1mERROR[22m[39m  projects/acme-example/notes/deploy-notes.md  [2m[secret/pattern][22m
+        Looks like a GitHub token. Remove it and rotate the credential.
+[31m[1mERROR[22m[39m  projects/acme-example/notes/Kickoff Notes.md  [2m[fm/missing][22m
+        No front-matter block found. Front-matter must be the literal first bytes of the file (docs/METADATA-SCHEMA.md).
+
+[31m98 files scanned, 15 markdown docs checked: 4 error(s), 0 warning(s).[39m

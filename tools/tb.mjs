@@ -10,6 +10,8 @@ import { usedNumbers, nextIds, isRealDate } from './lib/ids.mjs';
 import { runCheck } from './lib/check.mjs';
 import { parseFrontMatter } from './lib/frontmatter.mjs';
 import { pushAssets, pullAssets, assetStatus } from './lib/assets.mjs';
+import { testStorage } from './lib/storage.mjs';
+import { bold, dim, red, green, yellow, cyan, OK, FAIL } from './lib/term.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const VERSION = JSON.parse(readFileSync(join(HERE, '..', 'package.json'), 'utf8')).version;
@@ -28,6 +30,8 @@ const HELP = `tb ${VERSION} — team-brain
   tb assets push <project-slug> [--dry-run]   Upload projects/<slug>/assets/ to remote storage, verify, record in assets.json.
   tb assets pull <project-slug>               Download the project's remote assets (never overwrites local files).
   tb assets status <project-slug>             What is recorded vs. still waiting to be pushed.
+  tb storage test [--write]                   Check the storage connection before your first push.
+                                              --write also uploads, reads back and removes one tiny probe file.
   tb hooks install                            Enable the pre-commit guard (git config core.hooksPath .githooks).
 `;
 
@@ -73,10 +77,12 @@ switch (cmd) {
     if (res.wroteBaseline) { console.log(`Wrote .tb-baseline.json with ${res.baselined} grandfathered violation(s). New problems will still fail.`); break; }
     if (flags.json) { console.log(JSON.stringify(res, null, 2)); }
     else {
-      for (const v of res.violations) console.log(`${v.severity === 'error' ? 'ERROR' : 'warn '}  ${v.file}  [${v.rule}]\n        ${v.message}`);
+      for (const v of res.violations) console.log(`${v.severity === 'error' ? red(bold('ERROR')) : yellow('warn ')}  ${v.file}  ${dim(`[${v.rule}]`)}\n        ${v.message}`);
       const errors = res.violations.filter((v) => v.severity === 'error').length;
       const warns = res.violations.length - errors;
-      console.log(`\n${res.filesChecked} files scanned, ${res.mdChecked} markdown docs checked: ${errors} error(s), ${warns} warning(s)${res.baselined ? `, ${res.baselined} baselined` : ''}.`);
+      const tail = `${res.filesChecked} files scanned, ${res.mdChecked} markdown docs checked: ${errors} error(s), ${warns} warning(s)${res.baselined ? `, ${res.baselined} baselined` : ''}.`;
+      console.log('');
+      console.log(errors ? red(tail) : green(tail));
     }
     const errors = res.violations.filter((v) => v.severity === 'error').length;
     const warns = res.violations.length - errors;
@@ -116,8 +122,8 @@ switch (cmd) {
       created.push('README.md');
     }
     console.log(`projects/${slug}/`);
-    created.forEach((c) => console.log(`  + ${c}`));
-    kept.forEach((k) => console.log(`  = ${k} (already there)`));
+    created.forEach((c) => console.log(green(`  + ${c}`)));
+    kept.forEach((k) => console.log(dim(`  = ${k} (already there)`)));
     break;
   }
 
@@ -138,8 +144,8 @@ switch (cmd) {
     mkdirSync(dirname(target), { recursive: true });
     const body = template('meeting-notes.md').split(`AI-{{YYYY-MM-DD}}-001`).join(id);
     writeFileSync(target, fill(body, { '{{project-slug}}': project, '{{YYYY-MM-DD}}': date, '{{slug}}': topic, '{{Client Name}}': client }));
-    console.log(`Created projects/${project}/meetings/${date}-${topic}.md`);
-    console.log(`First action-item id: ${id} (add more with: tb next-id --date ${date} --count N — or just continue the numbering)`);
+    console.log(`${green('Created')} projects/${project}/meetings/${date}-${topic}.md`);
+    console.log(`First action-item id: ${cyan(id)} ${dim(`(more: tb next-id --date ${date} --count N)`)}`);
     break;
   }
 
@@ -155,15 +161,31 @@ switch (cmd) {
         pullAssets({ root, config, slug });
       } else {
         const r = await pushAssets({ root, config, slug, dryRun: !!flags['dry-run'] });
-        console.log(`\nDestination: ${r.dest}`);
+        console.log(`\nDestination: ${cyan(r.dest)}`);
         console.log(`Uploaded ${r.uploaded?.length ?? 0}, skipped ${r.skipped.length} (already verified), conflicts ${r.conflicts.length}, held back ${r.held.length}, failed ${r.failed.length}${r.dryRun ? '  [dry run: nothing uploaded]' : ''}`);
-        for (const x of r.held) console.log(`  held     ${x.file}  (${x.reason})`);
-        for (const x of r.conflicts) console.log(`  conflict ${x.file}  (${x.reason})`);
-        for (const x of r.failed) console.log(`  FAILED   ${x.file}  (${x.reason})`);
+        for (const x of r.uploaded ?? []) console.log(`  ${OK} uploaded ${x.file}  ${dim(`(${x.state})`)}`);
+        for (const x of r.held) console.log(yellow(`  held     ${x.file}  (${x.reason})`));
+        for (const x of r.conflicts) console.log(yellow(`  conflict ${x.file}  (${x.reason})`));
+        for (const x of r.failed) console.log(red(`  FAILED   ${x.file}  (${x.reason})`));
         if (!r.dryRun && r.uploaded?.length) console.log('\nNext: commit projects/' + slug + '/assets/assets.json');
         if (r.failed.length) process.exit(1);
       }
     } catch (e) { die(e.message); }
+    break;
+  }
+
+  case 'storage': {
+    if (sub !== 'test') die('usage: tb storage test [--write]', 2);
+    const steps = testStorage({ root, config, write: !!flags.write });
+    console.log(bold(`Storage: ${config.storage.remote}:${config.storage.basePath}`));
+    for (const st of steps) {
+      console.log(`  ${st.skipped ? dim('–') : st.ok ? OK : FAIL} ${st.name}${st.detail ? dim(`  (${st.detail})`) : ''}`);
+      if (!st.ok && st.hint) console.log(`      ${yellow('→')} ${st.hint}`);
+    }
+    const failed = steps.some((st) => !st.ok);
+    console.log('');
+    console.log(failed ? red('Not ready. Fix the step above, then run `tb storage test` again.') : green('Storage is ready. Next: tb assets push <project>'));
+    process.exit(failed ? 1 : 0);
     break;
   }
 

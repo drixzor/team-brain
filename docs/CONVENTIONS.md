@@ -29,6 +29,7 @@ workspace/
 ├── CLAUDE.md              # → @AGENTS.md
 ├── .cursor/rules/         # Cursor pointer
 ├── .github/               # Copilot pointer, CI
+├── .gemini/, .aider.conf.yml  # opt-in pointers for Gemini CLI and Aider
 ├── .claude/skills/        # agent skills: setup, meeting, adopt
 ├── docs/                  # reference docs (this folder)
 ├── _templates/            # blank starting points (never hold real data)

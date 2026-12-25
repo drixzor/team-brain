@@ -1,0 +1,20 @@
+$ tb storage test
+[1mStorage: team-storage:Projects[22m
+  [32m✓[39m rclone is installed
+  [31m✗[39m remote "team-storage" is configured in rclone[2m  (not found. Known remotes: other-remote)[22m
+      [33m→[39m Run `rclone config` to create it, then set "storage.remote" in team-brain.config.json to its name. See docs/STORAGE-PROVIDERS.md.
+
+[31mNot ready. Fix the step above, then run `tb storage test` again.[39m
+
+$ rclone config        # create the remote, then set storage.remote
+
+$ tb storage test --write
+[1mStorage: team-storage:Projects[22m
+  [32m✓[39m rclone is installed
+  [32m✓[39m remote "team-storage" is configured in rclone[2m  (found)[22m
+  [32m✓[39m can connect and list the remote[2m  ("Projects" does not exist yet; it is created by the first push)[22m
+  [32m✓[39m can write[2m  (uploaded a probe file)[22m
+  [32m✓[39m can read back what was written[2m  (contents match)[22m
+  [32m✓[39m removed its own probe file[2m  (only the probe was deleted)[22m
+
+[32mStorage is ready. Next: tb assets push <project>[39m

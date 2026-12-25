@@ -1,0 +1,20 @@
+$ tb assets status fjord-coffee
+0 recorded in assets.json {}
+Waiting to be pushed:
+  - assets/label-design.psd
+  - assets/renders/bag-turntable.mov
+  - assets/roastery-hero.tiff
+
+$ tb assets push fjord-coffee
+
+Destination: [36mteam-storage:Projects/Fjord_Coffee/assets[39m
+Uploaded 3, skipped 0 (already verified), conflicts 0, held back 0, failed 0
+  [32m✓[39m uploaded label-design.psd  [2m(verified)[22m
+  [32m✓[39m uploaded renders/bag-turntable.mov  [2m(verified)[22m
+  [32m✓[39m uploaded roastery-hero.tiff  [2m(verified)[22m
+
+Next: commit projects/fjord-coffee/assets/assets.json
+
+$ tb assets status fjord-coffee
+3 recorded in assets.json {"verified":3}
+Nothing waiting to be pushed.

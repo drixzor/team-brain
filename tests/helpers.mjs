@@ -1,6 +1,6 @@
 import { mkdtempSync, mkdirSync, writeFileSync, cpSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, dirname } from 'node:path';
+import { join, dirname, delimiter } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
@@ -24,9 +24,16 @@ export function write(dir, rel, content) {
   return f;
 }
 
-export function tb(dir, ...args) {
-  const r = spawnSync(process.execPath, [TB, ...args], { cwd: dir, encoding: 'utf8' });
+/** Run tb in `dir`. Colour is forced off so assertions see plain text. `env` adds/overrides variables. */
+export function tbEnv(dir, env, ...args) {
+  const r = spawnSync(process.execPath, [TB, ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '', ...env } });
   return { code: r.status, out: r.stdout, err: r.stderr };
+}
+export const tb = (dir, ...args) => tbEnv(dir, {}, ...args);
+
+/** PATH + variables that put the fake rclone (tests/fixtures/bin) in front of any real one. `remote` = a directory acting as storage. */
+export function fakeRclone(remoteDir, extra = {}) {
+  return { PATH: `${join(REPO, 'tests', 'fixtures', 'bin')}${delimiter}${process.env.PATH}`, FAKE_REMOTE: remoteDir, ...extra };
 }
 
 export const doc = (over = {}, body = '# Body\n') => {

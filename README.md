@@ -1,78 +1,164 @@
-# team-brain
+<p align="center">
+  <img src="docs/assets/banner.png" alt="team-brain: a git-native operating system for teams that work with AI agents" width="100%">
+</p>
 
-**A git-native operating system for teams that work with AI agents.**
+<p align="center">
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg">
+  <img alt="Node 20 or newer" src="https://img.shields.io/badge/node-%E2%89%A5%2020-339933">
+  <img alt="Zero dependencies" src="https://img.shields.io/badge/dependencies-0-brightgreen">
+  <img alt="Model-agnostic" src="https://img.shields.io/badge/AI-model--agnostic-8b5cf6">
+  <img alt="Storage: any rclone backend" src="https://img.shields.io/badge/storage-any%20rclone%20backend-3F79AD">
+</p>
 
-One rules file every AI tool obeys. A deterministic layout agents can't get wrong. Guardrails
-that keep your repo light, tidy and free of secrets. Your team's knowledge stays in plain
-markdown that any tool, today or in ten years, can read.
+<p align="center">
+  <b>One rules file every AI tool obeys.</b> A layout agents can't get wrong. Guardrails that keep your repo
+  light, tidy and free of secrets. Your team's knowledge stays in plain markdown that any tool,
+  today or in ten years, can read.
+</p>
 
-```
-You:     "Log this meeting" + paste of messy call notes
-Agent:   → projects/acme-example/meetings/2026-01-12-kickoff.md
-           front-matter ✓  attendees ✓  decisions ✓
-           action items AI-2026-01-12-001, -002 with owners and due dates ✓
-           tb check passed
-```
+<p align="center">
+  <a href="#quick-start-5-minutes">Quick start</a> ·
+  <a href="#works-with-the-ai-tool-you-already-use">AI tools</a> ·
+  <a href="#store-heavy-files-anywhere">Storage</a> ·
+  <a href="#guardrails-that-actually-run">Guardrails</a> ·
+  <a href="#documentation">Docs</a> ·
+  <a href="docs/ROADMAP.md">Roadmap</a>
+</p>
+
+---
+
+## What it looks like
+
+You paste messy call notes into your AI tool and say *"log this meeting."* The agent doesn't improvise a
+file name or a format. It follows the rules in `AGENTS.md`, calls `tb new-meeting` to get a correctly
+named file and the next free action-item id, and writes this:
+
+<p align="center">
+  <img src="docs/assets/screenshots/meeting-file.png" alt="A meeting record with front-matter, decisions and machine-readable action items" width="680">
+</p>
+
+Every field is a stable, documented name. The action items are greppable
+(`grep -rl "^type: action-item" projects/`), so scripts, dashboards or a CRM can read them with no parser at all.
 
 ## Why
 
-AI agents are now doing real work inside team folders: filing notes, writing reports, tracking
-tasks. Left alone they invent file names, scatter decisions across chats, commit giant binaries
-and paste sensitive material wherever it's convenient. The fix isn't a smarter agent. It's a
-**workspace with rules the agent can read and tools that enforce them**.
-
-team-brain is that workspace, extracted from a studio that runs its client work this way.
+AI agents now do real work inside team folders: filing notes, writing reports, tracking tasks. Left alone
+they invent file names, scatter decisions across chats, commit giant binaries and paste sensitive material
+wherever it's convenient. The fix isn't a smarter agent. It's **a workspace with rules the agent can read
+and tools that enforce them.**
 
 | Problem | What team-brain does |
 |---|---|
-| Every AI tool wants its own instructions file | One canonical `AGENTS.md`; Claude Code, Cursor and Copilot get thin pointers to it |
-| Agents file things differently every time | One correct path and name for every kind of content; `tb new-project`, `tb new-meeting` |
-| Notes are unsearchable prose | Frozen YAML front-matter and stable `AI-YYYY-MM-DD-NNN` action-item ids; `grep` is the API |
-| Repos bloat with video and design files | Heavy files go to any rclone backend; git keeps a manifest and thumbnails |
-| Someone commits a contract or an API key | Pre-commit guard blocks oversize/raw files, secrets and restricted names |
+| Every AI tool wants its own instructions file | One canonical `AGENTS.md`; each tool gets a thin pointer to it |
+| Agents file things differently every time | One correct path and name per kind of content; `tb new-project`, `tb new-meeting` |
+| Notes are unsearchable prose | Frozen YAML front-matter and stable `AI-YYYY-MM-DD-NNN` action-item ids |
+| Repos bloat with video and design files | Heavy files go to **any rclone backend**; git keeps a manifest and thumbnails |
+| Someone commits a contract or an API key | A pre-commit guard blocks oversize or raw files, secrets and restricted names |
 | Adopting a convention means a painful migration | Additive by design; `tb check --update-baseline` grandfathers what exists |
 | Setup is a wall of docs | An agent interviews you and configures the workspace for you |
+
+## Works with the AI tool you already use
+
+<p align="center">
+  <img src="docs/assets/works-with-ai.png" alt="Claude Code, OpenAI Codex, Cursor, GitHub Copilot, Windsurf, Gemini CLI, Aider and any agent that reads AGENTS.md" width="760">
+</p>
+
+team-brain is **model-agnostic by construction**. The rules are a plain markdown file (`AGENTS.md`, an open
+convention rather than a vendor format). The `tb` command-line tool **makes no model calls and needs no API
+key**, so any agent that can read files and run a shell command can use it, including agents running on
+local models. Switching tools, or using three at once across a team, changes nothing about your files.
+
+How each tool picks up the rules is in [`docs/AI-TOOLS.md`](docs/AI-TOOLS.md). Some read `AGENTS.md`
+natively; Claude Code imports it through `CLAUDE.md`; Gemini CLI and Aider need a one-line opt-in, which
+the repo ships. That doc is compiled from vendor documentation and is dated; please open an issue if a tool
+changes.
+
+## Store heavy files anywhere
+
+<p align="center">
+  <img src="docs/assets/works-with-storage.png" alt="Amazon S3, Backblaze B2, Cloudflare R2, Google Drive, Dropbox, OneDrive, Nextcloud, MinIO, Wasabi, SFTP, local folders and 60+ more through rclone" width="860">
+</p>
+
+Git is great for text and terrible for big binaries. team-brain keeps **text, manifests and small
+thumbnails in git** and sends everything heavy to your own cloud through [rclone](https://rclone.org)
+(70+ providers). The loop is **drop → push → commit the manifest**:
+
+```bash
+node tools/tb.mjs storage test --write      # is the connection working? (uploads + removes one tiny probe)
+node tools/tb.mjs assets push my-project    # upload, verify, record in assets.json
+node tools/tb.mjs assets pull my-project    # on another machine; never overwrites local files
+```
+
+<p align="center">
+  <img src="docs/assets/screenshots/storage-test.png" alt="tb storage test failing with a specific hint, then passing after the remote is configured" width="760">
+</p>
+
+`tb storage test` tells you exactly which step failed (rclone missing, remote not found, credentials
+rejected, network, wrong bucket) and how to fix it. Provider-by-provider setup for S3, Backblaze B2,
+Cloudflare R2, Google Drive, Dropbox, OneDrive, Nextcloud, SFTP and local folders:
+[`docs/STORAGE-PROVIDERS.md`](docs/STORAGE-PROVIDERS.md).
+
+Pushes are safe by design: uploads use `copyto --immutable` (a different file at the same remote path is
+never overwritten), every file is verified before it is recorded, nothing is ever `sync`ed, `tb assets` never deletes anything, and a
+file that changed after it was verified is reported as a conflict instead of silently replaced.
+
+<p align="center">
+  <img src="docs/assets/screenshots/assets-push.png" alt="tb assets status, then tb assets push uploading three heavy files and recording them as verified" width="680">
+</p>
+
+## Guardrails that actually run
+
+A rule an agent can ignore is a suggestion. The pre-commit hook runs the same `tb check` that agents are
+told to run, so mistakes are caught before they reach history:
+
+<p align="center">
+  <img src="docs/assets/screenshots/guardrail.png" alt="git commit blocked: raw design file, badly named note and a leaked token" width="760">
+</p>
+
+`tb check` covers front-matter (as the literal first bytes of the file), kebab-case names, meeting file
+dates, unique and well-formed action-item ids, the file-size limit, raw media, common secret formats and,
+optionally, filenames that look like pricing, contracts or invoices. It is a safety net against accidents,
+not access control; [`docs/ACCESS.md`](docs/ACCESS.md) is upfront about the difference.
 
 ## Quick start (5 minutes)
 
 ```bash
-# 1. Use this repo as a template (GitHub: "Use this template"), then:
+# 1. Use this repo as a template ("Use this template" on GitHub), then:
 git clone <your-new-repo> my-workspace && cd my-workspace
 
-# 2. Open it in your AI tool (Claude Code, Cursor, Copilot…) and say:
+# 2. Open it in your AI tool (Claude Code, Cursor, Copilot, Codex…) and say:
 #       "Set me up."
-#    The `setup` skill interviews you and configures everything.
+#    The `setup` playbook interviews you and configures everything.
 
-# 3. Or do it by hand (Node 20+, nothing to install):
-node tools/tb.mjs hooks install                         # enable the pre-commit guard
+# 3. Or by hand (Node 20+, nothing to install):
+node tools/tb.mjs hooks install                          # enable the pre-commit guard
 node tools/tb.mjs new-project my-first-project --name "My First Project" --client "Client Name"
 node tools/tb.mjs new-meeting my-first-project kickoff
 node tools/tb.mjs check
 ```
 
-Explore `projects/acme-example/`: a fictional, fully filled-in project that shows every piece.
-Delete it when you start for real.
+<p align="center">
+  <img src="docs/assets/screenshots/scaffold.png" alt="tb new-project, tb new-meeting and tb next-id creating a project skeleton and a meeting file" width="720">
+</p>
+
+Explore `projects/acme-example/`, a fictional, fully filled-in project that shows every piece. Delete it
+when you start for real. Already have a pile of documents? Say *"adopt my existing files from `<folder>`"*;
+see [`docs/ADOPTING.md`](docs/ADOPTING.md).
 
 ## How it works
 
+```mermaid
+flowchart LR
+  subgraph AI["Any AI tool"]
+    direction TB
+    c1["Claude Code"] ~~~ c2["Codex"] ~~~ c3["Cursor"] ~~~ c4["Copilot"] ~~~ c5["Gemini CLI"] ~~~ c6["Windsurf"]
+  end
+  AI -- reads --> R["AGENTS.md<br/>the rules"]
+  AI -- runs --> TB["tb CLI<br/>no model calls"]
+  TB --> P["projects/<br/>meetings · notes · reports"]
+  TB -- "check + pre-commit" --> G[("git<br/>text + manifests")]
+  TB -- "assets push" --> S[("Your cloud<br/>via rclone")]
 ```
-AGENTS.md ──────────────► every AI tool reads the same rules
-   ▲   (CLAUDE.md, .cursor/rules, copilot-instructions are pointers)
-   │
-_templates/ ──► tb new-project / new-meeting ──► projects/{slug}/{meetings,notes,reports,…}
-                                                         │
-                          tb check  ◄── pre-commit ◄─────┤  front-matter · naming · ids · size · secrets
-                                                         │
-                          tb assets push ──► rclone ──► S3 · B2 · Drive · Dropbox · Nextcloud · SFTP
-                                  └─ assets/assets.json manifest stays in git
-```
-
-- **Conventions** (`docs/CONVENTIONS.md`): layout, naming, dates, additive adoption.
-- **Schema** (`docs/METADATA-SCHEMA.md`): front-matter fields, closed `type:` vocabulary, action-item ids.
-- **Storage** (`docs/STORAGE.md`): drop → push → commit, never overwriting, verified uploads.
-- **Access** (`docs/ACCESS.md`): keeping sensitive files out of the shared repo, and the honest limits.
-- **Adopting** (`docs/ADOPTING.md`): bring in what you already have without breaking it.
-- **Skills** (`.claude/skills/`): `setup`, `meeting`, `adopt`: agent workflows you can read, edit and extend.
 
 ## The `tb` command
 
@@ -83,16 +169,30 @@ _templates/ ──► tb new-project / new-meeting ──► projects/{slug}/{me
 | `tb new-project <slug>` | Create or top up a project skeleton. Never overwrites |
 | `tb new-meeting <project> <topic>` | Meeting file from the template with the next free action-item id |
 | `tb next-id [--date] [--count]` | Next free `AI-YYYY-MM-DD-NNN` id(s) |
+| `tb storage test [--write]` | Check the storage connection before the first push |
 | `tb assets push\|pull\|status <project>` | Heavy-file offload through rclone |
 | `tb hooks install` | Enable the pre-commit guard |
 
-Run as `node tools/tb.mjs …`, or `npm run tb -- …`. Zero dependencies.
+Run as `node tools/tb.mjs …` or `npm run tb -- …`. Zero dependencies; colour is automatic and respects `NO_COLOR`.
+
+## Documentation
+
+| | |
+|---|---|
+| [`AGENTS.md`](AGENTS.md) | The rules every agent and teammate follows |
+| [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md) | Layout, naming, where things go, and why |
+| [`docs/METADATA-SCHEMA.md`](docs/METADATA-SCHEMA.md) | Front-matter fields, the `type:` vocabulary, action-item ids |
+| [`docs/AI-TOOLS.md`](docs/AI-TOOLS.md) | How each AI tool picks up the rules |
+| [`docs/STORAGE.md`](docs/STORAGE.md) · [`docs/STORAGE-PROVIDERS.md`](docs/STORAGE-PROVIDERS.md) | The drop → push → commit workflow and per-provider setup |
+| [`docs/ACCESS.md`](docs/ACCESS.md) | Keeping sensitive files out of the shared repo, and the honest limits |
+| [`docs/ADOPTING.md`](docs/ADOPTING.md) | Bringing in what you already have |
+| [`.claude/skills/`](.claude/skills/) | The `setup`, `meeting` and `adopt` playbooks (plain markdown) |
 
 ## Who it's for
 
-Agencies, studios, consultancies, law and accounting practices, research groups, freelancers
-with collaborators: any team whose source of truth is **documents grouped by project, client or
-case**, and who want AI agents to file, summarise and follow up without making a mess.
+Agencies, studios, consultancies, law and accounting practices, research groups and freelancers with
+collaborators: any team whose source of truth is **documents grouped by project, client or case**, and who
+want AI agents to file, summarise and follow up without making a mess.
 
 ## Principles
 
@@ -100,15 +200,18 @@ case**, and who want AI agents to file, summarise and follow up without making a
 2. **Rules the agent can read, checks the agent can't skip.** Convention in `AGENTS.md`, enforcement in `tb check`.
 3. **Additive and reversible.** Nothing is moved, deleted or overwritten by tooling.
 4. **Humans approve what leaves the machine.**
-5. **Honest about limits.** A guard against accidents is not access control (`docs/ACCESS.md`).
+5. **Honest about limits.** A guard against accidents is not access control.
 
 ## Status and roadmap
 
-**v0.1** is the convention layer and CLI (this repo). Next: a read-only local **brain** with an
-MCP server (v0.2), approval-gated writes (v0.3), and scheduled lead agents (v0.4). See
-[`docs/ROADMAP.md`](docs/ROADMAP.md).
+**v0.1** is the convention layer and CLI (this repo). Next: a read-only local **brain** with an MCP server
+(v0.2), approval-gated writes (v0.3), and scheduled lead agents (v0.4). See [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## Contributing
 
-Issues and pull requests are welcome. Read [`CONTRIBUTING.md`](CONTRIBUTING.md). Security reports:
+Issues and pull requests are welcome; read [`CONTRIBUTING.md`](CONTRIBUTING.md). Security reports:
 [`SECURITY.md`](SECURITY.md). Licensed under the [MIT License](LICENSE).
+
+<sub>Third-party names and logos are trademarks of their respective owners and are shown only to indicate
+compatibility, not endorsement. Sources and details: [`docs/assets/logos/README.md`](docs/assets/logos/README.md).
+README screenshots are rendered from real `tb` output ([how](docs/assets/README.md)).</sub>

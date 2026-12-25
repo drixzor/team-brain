@@ -37,7 +37,8 @@ what is recorded versus still waiting.
 
 ### Safety properties
 
-- Nothing is ever deleted, moved or `sync`ed. Only `copyto` and `copy`.
+- Nothing is ever deleted, moved or `sync`ed. Only `copyto` and `copy`. The single exception is
+  `tb storage test --write`, which removes the one probe file it just created.
 - A file that changed locally after it was verified is **not** re-uploaded over the remote copy;
   it is reported as a conflict. Rename it to upload it as a new asset.
 - Files whose names match a restricted word (see `docs/ACCESS.md`) are held back, never uploaded
@@ -56,7 +57,10 @@ what is recorded versus still waiting.
    - *WebDAV from `.env`:* `cp .env.example .env`, fill `TB_WEBDAV_URL`, `TB_USER`,
      `TB_PASSWORD`. `tb` builds the remote on the fly from environment variables and never writes
      the password to disk. Remote names used this way must be letters, digits and underscores.
-3. **Map projects to folders.** Remote path = `{remote}:{storage.basePath}/{storage_folder}/{storage.assetsSubfolder}`,
+3. **Test the connection:** `node tools/tb.mjs storage test` (read-only), or add `--write` to also
+   upload, read back and remove one tiny probe file. Provider-specific setup, `basePath` rules
+   and gotchas: `docs/STORAGE-PROVIDERS.md`.
+4. **Map projects to folders.** Remote path = `{remote}:{storage.basePath}/{storage_folder}/{storage.assetsSubfolder}`,
    where `storage_folder` is the field in the project's README front-matter (the slug if blank).
 
 `.env` is gitignored and must never be committed; `tb check` also scans for common key formats.
