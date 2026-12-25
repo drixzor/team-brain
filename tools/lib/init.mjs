@@ -10,7 +10,7 @@ const PKG = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // What a workspace gets. Deliberately excludes this project's own tests, changelog, community files, README
 // artwork and CI matrix: a workspace is not a fork of the tool.
 const FILES = [
-  'AGENTS.md', 'CLAUDE.md', '.aider.conf.yml', '.env.example', '.gitattributes', '.gitignore',
+  'AGENTS.md', 'CLAUDE.md', '.aider.conf.yml', '.env.example', '.gitattributes',
   'team-brain.config.json', 'plans/ANCHORS.md',
   '.cursor/rules/always.mdc', '.github/copilot-instructions.md', '.gemini/settings.json',
   '.githooks/pre-commit',
@@ -18,7 +18,7 @@ const FILES = [
 const TREES = [
   { dir: '.claude/skills', all: true },
   { dir: '_templates', all: true },
-  { dir: 'tools', all: true },
+  { dir: 'tools', all: true, skip: (rel) => rel.startsWith('tools/scaffold') },
   { dir: 'docs', all: true, skip: (rel) => rel.startsWith('docs/assets') },
 ];
 const EXAMPLE = 'projects/acme-example';
@@ -50,6 +50,7 @@ export function initWorkspace(targetArg, { name, example = false, git = true, dr
   for (const f of FILES) if (existsSync(join(PKG, f))) add(f);
   for (const t of TREES) for (const rel of walk(join(PKG, t.dir), PKG)) if (!(t.skip && t.skip(rel))) add(rel);
   if (example) for (const rel of walk(join(PKG, EXAMPLE), PKG)) add(rel);
+  add('.gitignore'); // shipped as tools/scaffold/gitignore: npm drops files named .gitignore when packing
   add('.github/workflows/check.yml');
   add('package.json');
 
@@ -61,6 +62,7 @@ export function initWorkspace(targetArg, { name, example = false, git = true, dr
     if (dryRun) continue;
     mkdirSync(dirname(dest), { recursive: true });
     if (rel === '.github/workflows/check.yml') writeFileSync(dest, WORKFLOW);
+    else if (rel === '.gitignore') copyFileSync(join(PKG, 'tools', 'scaffold', 'gitignore'), dest);
     else if (rel === 'package.json') {
       writeFileSync(dest, JSON.stringify({
         name: (basename(target) || 'workspace').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'workspace',

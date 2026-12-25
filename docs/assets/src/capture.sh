@@ -54,4 +54,23 @@ printf 'photo' > projects/fjord-coffee/assets/roastery-hero.tiff
 
 # 5. the file an agent produces
 awk '{ print } /^```$/ { exit }' "$REPO/projects/acme-example/meetings/2026-01-12-kickoff.md" > "$OUT/meeting-file.md"
+# 6. the demo GIF: a real session in a brand-new workspace made by `tb init`.
+# The README shows the same command through npx (`npx github:drixzor/team-brain init`); it runs this exact
+# program, so the local equivalent is used here. Only the temp directory prefix is rewritten to a friendly one.
+DEMO="$TMP/demo"; mkdir -p "$DEMO"
+{
+  echo '$ npx github:drixzor/team-brain init fjord-studio --name "Fjord Studio"'
+  ( cd "$DEMO" && node "$REPO/tools/tb.mjs" init fjord-studio --name "Fjord Studio" 2>&1 ) | sed "s#$DEMO#~/work#g"
+  echo '$ cd fjord-studio'
+  cd "$DEMO/fjord-studio"
+  echo '$ node tools/tb.mjs new-project fjord-coffee --name "Fjord Coffee Roasters" --client "Fjord Coffee Roasters"'
+  node tools/tb.mjs new-project fjord-coffee --name "Fjord Coffee Roasters" --client "Fjord Coffee Roasters" 2>&1
+  echo '$ node tools/tb.mjs new-meeting fjord-coffee packaging-kickoff --date 2026-03-02'
+  node tools/tb.mjs new-meeting fjord-coffee packaging-kickoff --date 2026-03-02 2>&1
+  printf '# kickoff\nno front-matter here\n' > "projects/fjord-coffee/notes/Kickoff Notes.md"
+  git add -A >/dev/null 2>&1
+  echo '$ git commit -m "Fjord Coffee: kickoff"'
+  "${G[@]}" commit -m "Fjord Coffee: kickoff" 2>&1 || true
+} > "$OUT/demo.ansi"
+cd "$TMP/ws"
 echo "captured into $OUT"

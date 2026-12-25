@@ -60,3 +60,11 @@ test('init sets up git and the hook, and the hook blocks a bad commit', { skip: 
   const c = git('commit', '-m', 'bad');
   assert.notEqual(c.status, 0, 'commit should be refused');
 });
+
+test('the shipped gitignore copy matches the repo .gitignore (npm drops real .gitignore files)', () => {
+  const root = join(import.meta.dirname, '..');
+  assert.equal(readFileSync(join(root, 'tools/scaffold/gitignore'), 'utf8'), readFileSync(join(root, '.gitignore'), 'utf8'));
+  const d = fresh();
+  run(tmpdir(), 'init', d, '--no-git');
+  assert.ok(existsSync(join(d, '.gitignore')) && !existsSync(join(d, 'tools/scaffold')));
+});

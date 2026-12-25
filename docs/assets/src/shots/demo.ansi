@@ -1,0 +1,32 @@
+$ npx github:drixzor/team-brain init fjord-studio --name "Fjord Studio"
+Created 42 file(s) in ~/work/fjord-studio.
+git: repository created, hooks enabled
+
+Next:
+  cd fjord-studio
+  node tools/tb.mjs check --update-baseline   [2m# only if the folder already had content[22m
+  Open this folder in your AI tool and say: "set up this workspace"  [2m(runs the setup skill)[22m
+$ cd fjord-studio
+$ node tools/tb.mjs new-project fjord-coffee --name "Fjord Coffee Roasters" --client "Fjord Coffee Roasters"
+projects/fjord-coffee/
+[32m  + meetings/[39m
+[32m  + notes/[39m
+[32m  + reports/[39m
+[32m  + deliverables/[39m
+[32m  + assets/thumbs/[39m
+[32m  + assets/assets.json[39m
+[32m  + README.md[39m
+$ node tools/tb.mjs new-meeting fjord-coffee packaging-kickoff --date 2026-03-02
+[32mCreated[39m projects/fjord-coffee/meetings/2026-03-02-packaging-kickoff.md
+First action-item id: [36mAI-2026-03-02-001[39m [2m(more: tb next-id --date 2026-03-02 --count N)[22m
+$ git commit -m "Fjord Coffee: kickoff"
+[31m[1mERROR[22m[39m  projects/fjord-coffee/notes/Kickoff Notes.md  [2m[name/kebab-case][22m
+        "Kickoff Notes.md" is not kebab-case (lowercase words joined by hyphens, no spaces).
+[33mwarn [39m  projects/fjord-coffee/README.md  [2m[template/unfilled][22m
+        Contains an unfilled {{PLACEHOLDER}}.
+[33mwarn [39m  projects/fjord-coffee/meetings/2026-03-02-packaging-kickoff.md  [2m[template/unfilled][22m
+        Contains an unfilled {{PLACEHOLDER}}.
+[31m[1mERROR[22m[39m  projects/fjord-coffee/notes/Kickoff Notes.md  [2m[fm/missing][22m
+        No front-matter block found. Front-matter must be the literal first bytes of the file (docs/METADATA-SCHEMA.md).
+
+[31m51 files scanned, 11 markdown docs checked: 2 error(s), 2 warning(s).[39m

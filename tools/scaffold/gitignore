@@ -1,0 +1,40 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# dependencies / OS / editors
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+
+# local agent working state (each person has their own)
+plans/*
+!plans/ANCHORS.md
+.tb/
+
+# ── Heavy assets live in remote storage, not git (docs/STORAGE.md) ──
+# Everything under a project's assets/ is ignored…
+projects/*/assets/**
+# …except the folder itself, its manifest and committed thumbnails.
+!projects/*/assets/
+!projects/*/assets/assets.json
+!projects/*/assets/thumbs/
+!projects/*/assets/thumbs/**
+
+# Raw media and design sources never belong in git.
+*.psd
+*.ai
+*.aep
+*.blend
+*.sketch
+*.indd
+*.mov
+*.mp4
+*.webm
+*.avi
+*.wav
+*.tiff
+*.tif
+*.zip

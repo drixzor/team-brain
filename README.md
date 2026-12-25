@@ -123,20 +123,28 @@ not access control; [`docs/ACCESS.md`](docs/ACCESS.md) is upfront about the diff
 
 ## Quick start (5 minutes)
 
+<p align="center">
+  <img src="docs/assets/demo.gif" alt="Animated terminal: npx creates a workspace, tb scaffolds a project and a meeting, and the pre-commit hook refuses a badly named file" width="800">
+</p>
+
 ```bash
-# 1. Use this repo as a template ("Use this template" on GitHub), then:
-git clone <your-new-repo> my-workspace && cd my-workspace
+# 1. Create a workspace anywhere (Node 20+, nothing to install, never overwrites existing files):
+npx github:drixzor/team-brain init my-workspace --name "My Workspace"
+#    …or click "Use this template" on GitHub and clone your copy.
 
 # 2. Open it in your AI tool (Claude Code, Cursor, Copilot, Codex…) and say:
 #       "Set me up."
 #    The `setup` playbook interviews you and configures everything.
 
-# 3. Or by hand (Node 20+, nothing to install):
-node tools/tb.mjs hooks install                          # enable the pre-commit guard
+# 3. Or by hand:
+cd my-workspace
 node tools/tb.mjs new-project my-first-project --name "My First Project" --client "Client Name"
 node tools/tb.mjs new-meeting my-first-project kickoff
 node tools/tb.mjs check
 ```
+
+Already have a folder full of documents? Run `npx github:drixzor/team-brain init .` inside it: existing files
+are never touched, and `tb check --update-baseline` lets you adopt the rules without migrating anything.
 
 <p align="center">
   <img src="docs/assets/screenshots/scaffold.png" alt="tb new-project, tb new-meeting and tb next-id creating a project skeleton and a meeting file" width="720">

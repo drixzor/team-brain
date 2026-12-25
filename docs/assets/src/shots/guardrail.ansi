@@ -9,4 +9,4 @@ $ git commit -m "Add hero render and kickoff notes"
 [31m[1mERROR[22m[39m  projects/acme-example/notes/Kickoff Notes.md  [2m[fm/missing][22m
         No front-matter block found. Front-matter must be the literal first bytes of the file (docs/METADATA-SCHEMA.md).
 
-[31m98 files scanned, 15 markdown docs checked: 4 error(s), 0 warning(s).[39m
+[31m105 files scanned, 17 markdown docs checked: 4 error(s), 0 warning(s).[39m
