@@ -1,0 +1,3 @@
+#!/bin/sh
+# team-brain pre-commit guard: front-matter, naming, ids, file size, secrets. Bypass once: git commit --no-verify
+exec node tools/tb.mjs check --staged

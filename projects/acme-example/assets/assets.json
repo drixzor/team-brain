@@ -1,0 +1,18 @@
+{
+  "project": "acme-example",
+  "assets": [
+    {
+      "slug": "logo-lockup-master",
+      "file": "assets/logo-lockup-master.psd",
+      "remote_path": "Projects/Acme_Example/assets/logo-lockup-master.psd",
+      "share_url": "",
+      "size_bytes": 48211904,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "thumb": null,
+      "tags": ["logo", "source"],
+      "state": "verified",
+      "origin": "upload",
+      "uploaded_by": "alex"
+    }
+  ]
+}

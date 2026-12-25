@@ -1,0 +1,17 @@
+{
+  "name": "team-brain",
+  "version": "0.1.0",
+  "description": "A git-native operating system for teams that work with AI agents: one rules file every AI tool obeys, a deterministic file layout, and guardrails that keep agents tidy.",
+  "type": "module",
+  "license": "MIT",
+  "private": false,
+  "engines": { "node": ">=20" },
+  "bin": { "tb": "tools/tb.mjs" },
+  "scripts": {
+    "tb": "node tools/tb.mjs",
+    "check": "node tools/tb.mjs check",
+    "test": "node --test",
+    "hooks:install": "node tools/tb.mjs hooks install"
+  },
+  "keywords": ["ai-agents", "agents-md", "claude-code", "cursor", "mcp", "knowledge-base", "team-workspace", "docs-as-code"]
+}

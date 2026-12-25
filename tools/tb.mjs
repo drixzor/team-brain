@@ -1,0 +1,179 @@
+#!/usr/bin/env node
+// tb — the team-brain command line. Zero dependencies, Node >= 20.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { findRoot, loadConfig } from './lib/config.mjs';
+import { listFiles } from './lib/files.mjs';
+import { usedNumbers, nextIds, isRealDate } from './lib/ids.mjs';
+import { runCheck } from './lib/check.mjs';
+import { parseFrontMatter } from './lib/frontmatter.mjs';
+import { pushAssets, pullAssets, assetStatus } from './lib/assets.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const VERSION = JSON.parse(readFileSync(join(HERE, '..', 'package.json'), 'utf8')).version;
+const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+const HELP = `tb ${VERSION} — team-brain
+
+  tb check [--staged] [--strict] [--json] [--update-baseline]
+        Lint the workspace: front-matter, naming, ids, file size, secrets.
+  tb new-project <slug> [--name "Display Name"] [--client "Client Name"]
+        Create (or top up) projects/<slug>/ from the standard skeleton. Never overwrites.
+  tb new-meeting <project-slug> <topic-slug> [--date YYYY-MM-DD]
+        Create projects/<project>/meetings/<date>-<topic>.md with a freshly allocated action-item id.
+  tb next-id [--date YYYY-MM-DD] [--count N]
+        Print the next free action-item id(s) for a date.
+  tb assets push <project-slug> [--dry-run]   Upload projects/<slug>/assets/ to remote storage, verify, record in assets.json.
+  tb assets pull <project-slug>               Download the project's remote assets (never overwrites local files).
+  tb assets status <project-slug>             What is recorded vs. still waiting to be pushed.
+  tb hooks install                            Enable the pre-commit guard (git config core.hooksPath .githooks).
+`;
+
+function parseArgs(argv) {
+  const pos = [], flags = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a.startsWith('--')) {
+      const [k, inline] = a.slice(2).split('=');
+      if (inline !== undefined) flags[k] = inline;
+      else if (argv[i + 1] !== undefined && !argv[i + 1].startsWith('--') && ['name', 'client', 'date', 'count'].includes(k)) flags[k] = argv[++i];
+      else flags[k] = true;
+    } else pos.push(a);
+  }
+  return { pos, flags };
+}
+const die = (msg, code = 1) => { console.error(`error: ${msg}`); process.exit(code); };
+const today = () => new Date().toISOString().slice(0, 10);
+const titleCase = (slug) => slug.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+
+const { pos, flags } = parseArgs(process.argv.slice(2));
+const [cmd, sub, arg] = pos;
+if (!cmd || cmd === 'help' || flags.help) { console.log(HELP); process.exit(0); }
+if (cmd === 'version' || flags.version) { console.log(VERSION); process.exit(0); }
+
+const root = findRoot();
+let config;
+try { config = loadConfig(root); } catch (e) { die(e.message); }
+const prefix = config.conventions.idPrefix;
+const mdFiles = () => listFiles(root).filter((f) => /\.md$/i.test(f));
+
+function template(name) {
+  const f = join(root, '_templates', name);
+  if (!existsSync(f)) die(`template _templates/${name} not found.`);
+  return readFileSync(f, 'utf8');
+}
+// Replace placeholders, and drop the template's "COPY, don't edit in place" authoring note from the generated file.
+function fill(text, map) { return Object.entries(map).reduce((t, [k, v]) => t.split(k).join(v), text).replace(/<!--\s*COPY[\s\S]*?-->\n?/, ''); }
+
+switch (cmd) {
+  case 'check': {
+    const res = runCheck(root, config, { staged: !!flags.staged, updateBaseline: !!flags['update-baseline'] });
+    if (res.wroteBaseline) { console.log(`Wrote .tb-baseline.json with ${res.baselined} grandfathered violation(s). New problems will still fail.`); break; }
+    if (flags.json) { console.log(JSON.stringify(res, null, 2)); }
+    else {
+      for (const v of res.violations) console.log(`${v.severity === 'error' ? 'ERROR' : 'warn '}  ${v.file}  [${v.rule}]\n        ${v.message}`);
+      const errors = res.violations.filter((v) => v.severity === 'error').length;
+      const warns = res.violations.length - errors;
+      console.log(`\n${res.filesChecked} files scanned, ${res.mdChecked} markdown docs checked: ${errors} error(s), ${warns} warning(s)${res.baselined ? `, ${res.baselined} baselined` : ''}.`);
+    }
+    const errors = res.violations.filter((v) => v.severity === 'error').length;
+    const warns = res.violations.length - errors;
+    process.exit(errors || (flags.strict && warns) ? 1 : 0);
+    break;
+  }
+
+  case 'next-id': {
+    const date = flags.date ?? today();
+    if (!isRealDate(date)) die(`--date must be a real YYYY-MM-DD date (got "${date}").`);
+    const count = Number(flags.count ?? 1);
+    console.log(nextIds(usedNumbers(root, mdFiles(), prefix), prefix, date, count).join('\n'));
+    break;
+  }
+
+  case 'new-project': {
+    const slug = sub;
+    if (!slug) die('usage: tb new-project <slug> [--name "Display Name"] [--client "Client Name"]', 2);
+    if (!KEBAB.test(slug)) die(`"${slug}" is not kebab-case (lowercase letters, digits and hyphens).`);
+    const dir = join(root, 'projects', slug);
+    const name = typeof flags.name === 'string' ? flags.name : titleCase(slug);
+    const client = typeof flags.client === 'string' ? flags.client : name;
+    const created = [], kept = [];
+    for (const d of ['meetings', 'notes', 'reports', 'deliverables', 'assets/thumbs']) {
+      const p = join(dir, d);
+      if (existsSync(p)) { kept.push(`${d}/`); continue; }
+      mkdirSync(p, { recursive: true });
+      writeFileSync(join(p, '.gitkeep'), '');
+      created.push(`${d}/`);
+    }
+    const manifest = join(dir, 'assets', 'assets.json');
+    if (existsSync(manifest)) kept.push('assets/assets.json'); else { writeFileSync(manifest, fill(template('assets.json'), { '{{project-slug}}': slug })); created.push('assets/assets.json'); }
+    const readme = join(dir, 'README.md');
+    if (existsSync(readme)) kept.push('README.md');
+    else {
+      writeFileSync(readme, fill(template('project-README.md'), { '{{project-slug}}': slug, '{{Project Name}}': name, '{{Client Name}}': client, '{{YYYY-MM-DD}}': today() }));
+      created.push('README.md');
+    }
+    console.log(`projects/${slug}/`);
+    created.forEach((c) => console.log(`  + ${c}`));
+    kept.forEach((k) => console.log(`  = ${k} (already there)`));
+    break;
+  }
+
+  case 'new-meeting': {
+    const [project, topic] = [sub, arg];
+    if (!project || !topic) die('usage: tb new-meeting <project-slug> <topic-slug> [--date YYYY-MM-DD]', 2);
+    if (!KEBAB.test(topic)) die(`topic "${topic}" must be kebab-case.`);
+    const date = flags.date ?? today();
+    if (!isRealDate(date)) die(`--date must be a real YYYY-MM-DD date (got "${date}").`);
+    const dir = join(root, 'projects', project);
+    if (!existsSync(dir)) die(`projects/${project}/ does not exist. Create it with: tb new-project ${project}`);
+    const target = join(dir, 'meetings', `${date}-${topic}.md`);
+    if (existsSync(target)) die(`projects/${project}/meetings/${date}-${topic}.md already exists; refusing to overwrite.`);
+    const [id] = nextIds(usedNumbers(root, mdFiles(), prefix), prefix, date, 1);
+    let client = titleCase(project);
+    const readme = join(dir, 'README.md');
+    if (existsSync(readme)) { const { data } = parseFrontMatter(readFileSync(readme, 'utf8')); if (data?.client) client = data.client; }
+    mkdirSync(dirname(target), { recursive: true });
+    const body = template('meeting-notes.md').split(`AI-{{YYYY-MM-DD}}-001`).join(id);
+    writeFileSync(target, fill(body, { '{{project-slug}}': project, '{{YYYY-MM-DD}}': date, '{{slug}}': topic, '{{Client Name}}': client }));
+    console.log(`Created projects/${project}/meetings/${date}-${topic}.md`);
+    console.log(`First action-item id: ${id} (add more with: tb next-id --date ${date} --count N — or just continue the numbering)`);
+    break;
+  }
+
+  case 'assets': {
+    const slug = arg;
+    if (!['push', 'pull', 'status'].includes(sub) || !slug) die('usage: tb assets <push|pull|status> <project-slug> [--dry-run]', 2);
+    try {
+      if (sub === 'status') {
+        const s = assetStatus({ root, slug });
+        console.log(`${s.recorded} recorded in assets.json ${JSON.stringify(s.byState)}`);
+        console.log(s.notYetPushed.length ? `Waiting to be pushed:\n${s.notYetPushed.map((f) => `  - assets/${f}`).join('\n')}` : 'Nothing waiting to be pushed.');
+      } else if (sub === 'pull') {
+        pullAssets({ root, config, slug });
+      } else {
+        const r = await pushAssets({ root, config, slug, dryRun: !!flags['dry-run'] });
+        console.log(`\nDestination: ${r.dest}`);
+        console.log(`Uploaded ${r.uploaded?.length ?? 0}, skipped ${r.skipped.length} (already verified), conflicts ${r.conflicts.length}, held back ${r.held.length}, failed ${r.failed.length}${r.dryRun ? '  [dry run: nothing uploaded]' : ''}`);
+        for (const x of r.held) console.log(`  held     ${x.file}  (${x.reason})`);
+        for (const x of r.conflicts) console.log(`  conflict ${x.file}  (${x.reason})`);
+        for (const x of r.failed) console.log(`  FAILED   ${x.file}  (${x.reason})`);
+        if (!r.dryRun && r.uploaded?.length) console.log('\nNext: commit projects/' + slug + '/assets/assets.json');
+        if (r.failed.length) process.exit(1);
+      }
+    } catch (e) { die(e.message); }
+    break;
+  }
+
+  case 'hooks': {
+    if (sub !== 'install') die('usage: tb hooks install', 2);
+    try { execFileSync('git', ['config', 'core.hooksPath', '.githooks'], { cwd: root }); } catch { die('not a git repository (run git init first).'); }
+    console.log('Pre-commit guard enabled (core.hooksPath = .githooks). Bypass once with: git commit --no-verify');
+    break;
+  }
+
+  default:
+    die(`unknown command "${cmd}". Run: tb help`, 2);
+}

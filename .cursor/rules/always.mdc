@@ -1,0 +1,6 @@
+---
+description: Workspace conventions (always on)
+alwaysApply: true
+---
+
+See @AGENTS.md at the repo root for all workspace conventions.
