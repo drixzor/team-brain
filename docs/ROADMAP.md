@@ -26,6 +26,7 @@ Done and tested:
 - `tb init` and `npx github:drixzor/team-brain init`.
 - A read-only index (`tb find`, `tb actions`, `tb recent`) and an MCP server with six read-only tools.
 - Vertical packs (agency, consulting, law, research) with contract tests.
+- A read-only local web UI (`tb ui`): dashboard, projects, action items, digest, search; localhost-only. See `UI.md`.
 - Offline exports (ICS, CSV, Markdown, JSON, GitHub issue payloads) and a weekly digest.
 - A conformance suite with seven scenarios, graders verified both ways, and a runner for any agent CLI.
 - CI on Linux, macOS and Windows, Node 20 and 22, with real rclone.

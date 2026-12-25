@@ -268,12 +268,12 @@ want AI agents to file, summarise and follow up without making a mess.
 
 ## Status and roadmap
 
-**v0.2** (this repo): the convention and CLI, a read-only index with an MCP server, `tb init`/npx, vertical
-packs, offline exports and digest, and a conformance suite. CI runs the tests on Linux, macOS and Windows with
+**v0.2** (this repo): the convention and CLI, a read-only index with an MCP server, a read-only local web UI
+(`tb ui`), `tb init`/npx, vertical packs, offline exports and digest, and a conformance suite. CI runs the tests on Linux, macOS and Windows with
 Node 20 and 22, against real rclone on Linux and macOS.
 
-**Not built:** a web UI, semantic search, MCP tools that write, two-way sync with trackers, and any result
-table for real AI tools. Next: approval-gated writes (v0.3) and scheduled lead agents (v0.4). See
+**Not built:** anything that writes from the UI or MCP, semantic search, two-way sync with trackers, and any
+result table for real AI tools. Next: approval-gated writes (v0.3) and scheduled lead agents (v0.4). See
 [`docs/ROADMAP.md`](docs/ROADMAP.md) for what is done, what is untested and what is deferred.
 
 ## Contributing
