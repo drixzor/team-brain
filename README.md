@@ -21,6 +21,7 @@
   <a href="#works-with-the-ai-tool-you-already-use">AI tools</a> ·
   <a href="#store-heavy-files-anywhere">Storage</a> ·
   <a href="#guardrails-that-actually-run">Guardrails</a> ·
+  <a href="#find-things-tune-it-to-your-trade-send-it-onward">Search · packs · exports</a> ·
   <a href="#documentation">Docs</a> ·
   <a href="docs/ROADMAP.md">Roadmap</a>
 </p>
@@ -56,6 +57,10 @@ and tools that enforce them.**
 | Someone commits a contract or an API key | A pre-commit guard blocks oversize or raw files, secrets and restricted names |
 | Adopting a convention means a painful migration | Additive by design; `tb check --update-baseline` grandfathers what exists |
 | Setup is a wall of docs | An agent interviews you and configures the workspace for you |
+| Agents grep around to find things | A read-only index: `tb find`, `tb actions`, and an **MCP server** for any MCP-capable tool |
+| Every line of work files things differently | **Packs** for agencies, consulting, law and research: vocabulary, restricted words, templates |
+| Action items die inside markdown | Offline exports to calendars (`.ics`), spreadsheets (CSV) and GitHub issues, plus a weekly digest |
+| "Does my AI tool really follow the rules?" | A **conformance suite** that grades what your agent actually did, on your tool and model |
 
 ## Works with the AI tool you already use
 
@@ -121,6 +126,30 @@ dates, unique and well-formed action-item ids, the file-size limit, raw media, c
 optionally, filenames that look like pricing, contracts or invoices. It is a safety net against accidents,
 not access control; [`docs/ACCESS.md`](docs/ACCESS.md) is upfront about the difference.
 
+## Find things, tune it to your trade, send it onward
+
+**Find.** `tb find`, `tb actions` and `tb recent` search the workspace, and `tools/mcp.mjs` exposes the same
+index as a small **read-only MCP server** (six tools: search, projects, project overview, action items,
+recent, read), with config files for Claude Code, Cursor and Gemini CLI. It never writes, never calls a
+model, and never serves restricted files. Keyword search, not semantic; put a memory server next to it if you
+want that. [`docs/MCP.md`](docs/MCP.md)
+
+**Tune.** `tb pack apply law` (or `agency`, `consulting`, `research`) changes the vocabulary (a *matter*, an
+*engagement*, a *study*), turns on the restricted-word guard with trade-specific words, and adds templates
+and a section of rules for the AI. Packs are data, never code, and a contract test keeps community packs
+inside the schema. The law pack is a filing structure, not legal advice. [`docs/PACKS.md`](docs/PACKS.md)
+
+**Send onward.** `tb export actions --format ics|csv|md|json|github-issues` and `tb digest` produce files
+other systems import: calendar events keyed by the stable ids, spreadsheet-safe CSV, GitHub issue payloads, a
+weekly "what changed and what needs attention". Everything is offline; you decide what is sent where.
+[`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md)
+
+**Check your AI tool.** [`conformance/`](docs/CONFORMANCE.md) prepares a fresh workspace, runs *any* agent
+command you give it, and grades the files it leaves behind across seven scenarios (filing meeting notes with
+correct ids, not guessing a project, keeping a 6 MB design file and a credential out of git, and more). The
+graders are tested against a reference solution and known mistakes. **No commercial agent has been run through
+it yet**, so the results table is empty on purpose; [contribute yours](docs/CONFORMANCE.md#reading-results).
+
 ## Quick start (5 minutes)
 
 <p align="center">
@@ -173,11 +202,17 @@ flowchart LR
 
 | Command | What it does |
 |---|---|
+| `tb init [dir] [--name] [--pack] [--example]` | Create a workspace (also `npx github:drixzor/team-brain init`). Never overwrites |
 | `tb check [--staged] [--strict] [--json]` | Lint front-matter, naming, ids, size, raw media, secrets, restricted names |
 | `tb check --update-baseline` | Grandfather today's violations so only new ones fail |
 | `tb new-project <slug>` | Create or top up a project skeleton. Never overwrites |
 | `tb new-meeting <project> <topic>` | Meeting file from the template with the next free action-item id |
+| `tb new-doc <project> <template> <slug>` | A document from any template (including a pack's) |
 | `tb next-id [--date] [--count]` | Next free `AI-YYYY-MM-DD-NNN` id(s) |
+| `tb find <words>` · `tb actions` · `tb recent` | Search, open action items, what changed lately |
+| `tb mcp` | Start the read-only MCP server on stdio |
+| `tb pack list\|apply <name>` | Vertical presets: agency, consulting, law, research |
+| `tb export actions --format …` · `tb digest` | Offline exports and a weekly digest |
 | `tb storage test [--write]` | Check the storage connection before the first push |
 | `tb assets push\|pull\|status <project>` | Heavy-file offload through rclone |
 | `tb hooks install` | Enable the pre-commit guard |
@@ -195,6 +230,8 @@ Run as `node tools/tb.mjs …` or `npm run tb -- …`. Zero dependencies; colour
 | [`docs/STORAGE.md`](docs/STORAGE.md) · [`docs/STORAGE-PROVIDERS.md`](docs/STORAGE-PROVIDERS.md) | The drop → push → commit workflow and per-provider setup |
 | [`docs/ACCESS.md`](docs/ACCESS.md) | Keeping sensitive files out of the shared repo, and the honest limits |
 | [`docs/ADOPTING.md`](docs/ADOPTING.md) | Bringing in what you already have |
+| [`docs/MCP.md`](docs/MCP.md) · [`docs/PACKS.md`](docs/PACKS.md) · [`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md) | The MCP server, vertical packs, exports and the digest |
+| [`docs/CONFORMANCE.md`](docs/CONFORMANCE.md) | Testing whether your AI tool follows the rules |
 | [`.claude/skills/`](.claude/skills/) | The `setup`, `meeting` and `adopt` playbooks (plain markdown) |
 
 ## Who it's for
@@ -213,8 +250,13 @@ want AI agents to file, summarise and follow up without making a mess.
 
 ## Status and roadmap
 
-**v0.1** is the convention layer and CLI (this repo). Next: a read-only local **brain** with an MCP server
-(v0.2), approval-gated writes (v0.3), and scheduled lead agents (v0.4). See [`docs/ROADMAP.md`](docs/ROADMAP.md).
+**v0.2** (this repo): the convention and CLI, a read-only index with an MCP server, `tb init`/npx, vertical
+packs, offline exports and digest, and a conformance suite. CI runs the tests on Linux, macOS and Windows with
+Node 20 and 22, against real rclone on Linux and macOS.
+
+**Not built:** a web UI, semantic search, MCP tools that write, two-way sync with trackers, and any result
+table for real AI tools. Next: approval-gated writes (v0.3) and scheduled lead agents (v0.4). See
+[`docs/ROADMAP.md`](docs/ROADMAP.md) for what is done, what is untested and what is deferred.
 
 ## Contributing
 

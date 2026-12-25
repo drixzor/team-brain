@@ -20,11 +20,25 @@ team-brain ships in layers. Each layer is useful on its own and none requires th
 - Skills: `setup` (agent-run onboarding), `meeting`, `adopt`.
 - Backend-agnostic heavy-asset offload via rclone.
 
-## v0.2: the brain, read-only
+## v0.2: reach and trust (this release)
 
-A local index of the whole workspace, exposed three ways: a small web UI, the CLI, and an **MCP
-server** so any agent can call `search`, `project_overview`, `recent`, `open_actions` and
-`storage_health` instead of grepping by hand. Daily standup generated from what was pushed.
+Done and tested:
+- `tb init` and `npx github:drixzor/team-brain init`.
+- A read-only index (`tb find`, `tb actions`, `tb recent`) and an MCP server with six read-only tools.
+- Vertical packs (agency, consulting, law, research) with contract tests.
+- Offline exports (ICS, CSV, Markdown, JSON, GitHub issue payloads) and a weekly digest.
+- A conformance suite with seven scenarios, graders verified both ways, and a runner for any agent CLI.
+- CI on Linux, macOS and Windows, Node 20 and 22, with real rclone.
+
+Known gaps, stated plainly:
+- No commercial AI agent has been run through the conformance suite, so there is no results table yet.
+- The MCP protocol is tested with a scripted client and Claude Code recognises `.mcp.json`, but a full tool
+  call inside Claude Code, and the Cursor and Gemini CLI configs in the real applications, are untested.
+- `docs/AI-TOOLS.md` is compiled from vendor documentation, not from hands-on tests.
+- The GitHub issue recipe in `docs/INTEGRATIONS.md` has not been run against GitHub.
+- Only rclone's local backend has been exercised for real; cloud backends are covered by the provider guides.
+
+Deferred from the original v0.2 sketch: a local web UI, a daily standup page, `storage_health` as an MCP tool.
 
 ## v0.3: safe writes
 

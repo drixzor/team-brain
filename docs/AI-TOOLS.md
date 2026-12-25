@@ -53,3 +53,9 @@ they remove the places where a model would otherwise have to improvise.
 1. If the tool reads `AGENTS.md` natively, you're done.
 2. If it has its own file name, add a one-line pointer (`See AGENTS.md`) or its import syntax.
 3. Add a row to the table above and note anything the tool does differently.
+
+## Beyond the rules file
+
+- **Search without grepping:** the read-only MCP server and its per-tool config files are in [`MCP.md`](MCP.md).
+- **Check, don't trust:** this page is compiled from vendor documentation. [`CONFORMANCE.md`](CONFORMANCE.md) is
+  how you test what your tool and model actually do, and how to contribute the results.

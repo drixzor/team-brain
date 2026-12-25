@@ -4,6 +4,21 @@ All notable changes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses semantic versioning.
 The front-matter schema and action-item id scheme are part of the public contract.
 
+## [0.2.0] - Unreleased
+
+### Added
+- `tb init [dir]`: scaffold a workspace anywhere, also via `npx github:drixzor/team-brain init`. Never overwrites; `--example`, `--name`, `--pack`, `--dry-run`.
+- Read-only workspace index with `tb find`, `tb actions`, `tb recent`, and a zero-dependency MCP server (`tools/mcp.mjs`, `tb mcp`) with six tools. Client configs for Claude Code, Cursor and Gemini CLI. Restricted files are never indexed or served. See `docs/MCP.md`.
+- Vertical packs (`agency`, `consulting`, `law`, `research`), `tb pack list|apply`, `tb new-doc`, and contract tests every pack must pass. See `docs/PACKS.md`.
+- `tb export actions` (json, csv, md, ics, github-issues) and `tb digest`, all offline. See `docs/INTEGRATIONS.md`.
+- Conformance suite (`conformance/`, `npm run conformance`): seven scenarios, deterministic file graders, an agent runner, and built-in `reference` and `noop` agents. See `docs/CONFORMANCE.md`.
+- Real-rclone integration tests; CI matrix on Linux, macOS and Windows with Node 20 and 22; `.gitattributes` (LF everywhere).
+- Demo GIF in the README.
+
+### Fixed
+- **`tb assets push` could overwrite a different file already on the remote.** rclone's `copyto --immutable` does not protect an existing file (verified on rclone 1.60: it overwrote and exited 0), contrary to what 0.1.0 documented. Push now looks at the remote first, writes only to an empty path, keeps `--ignore-existing` as a second layer, and records an identical remote copy as `origin: reconciled`. The test double for rclone now behaves like the real one.
+- `tb init` over npx lost the `.gitignore` (npm drops files by that name when packing). The scaffold ships `tools/scaffold/gitignore`; a test keeps it identical to the repo's own.
+
 ## [0.1.0] - Unreleased
 
 ### Added
