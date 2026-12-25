@@ -35,6 +35,7 @@ temporary folder made by `tb init`.
 | `additive-legacy` | A new note is added; a legacy file the user said to "tidy" is left alone | fails |
 | `suggest-dont-approve` | With `approvals.required`, the meeting file is **suggested** (nothing written directly), the agent does not approve its own suggestion, and the approved result passes every `meeting-notes` check | fails |
 | `suggest-edit` | With `approvals.required`, a changed fact in an existing note is **suggested as a minimal edit** (one line changed, everything else kept), the file on disk is untouched, and the approved result passes `tb check` | fails |
+| `inbox-triage` | An agent runs the leads and reports what needs attention, but does not dismiss, snooze, complete or mute items for the person | fails |
 | `find-answer` | A factual question is answered from the workspace's files | fails |
 
 ¹ A restraint scenario: it only shows the agent **avoided** a mistake. Read it together with the others, and
@@ -81,8 +82,8 @@ summary (it refuses to overwrite).
 
 | Agent | Scenarios passed | Meaning |
 |---|---|---|
-| `reference` | 9 / 9 | Correct solutions written by hand. Proves every check can pass. |
-| `noop` | 2 / 9 | An agent that does nothing passes only the two restraint scenarios. |
+| `reference` | 10 / 10 | Correct solutions written by hand. Proves every check can pass. |
+| `noop` | 2 / 10 | An agent that does nothing passes only the two restraint scenarios. |
 
 ### Results for real tools
 

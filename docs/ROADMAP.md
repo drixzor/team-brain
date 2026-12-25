@@ -62,11 +62,14 @@ Original sketch:
 with an exact diff, apply and undo; nothing is written until a human approves. Roles: a read-only
 team view that masks restricted material, and a push guard for the shared remote.
 
-## v0.4: the cockpit
+## v0.4: the cockpit (started)
 
-Scheduled lead agents (delivery, sales, content, ops…) that read the workspace and propose items
-into a private inbox for a human to approve, reject or snooze, learning preferences over time.
-Machine sync for new teammates.
+**Done:** deterministic leads (delivery, hygiene) that fill a private inbox, with done / dismiss / snooze / mute and an
+offer (never an automatic action) to mute a rule you keep dismissing. Scheduling is cron or any task runner. See
+[`LEADS.md`](LEADS.md).
+
+**Still ahead:** leads that use an AI model to draft or prioritise (they would go through suggestions, never write
+directly), more leads (sales, content), an inbox page in the UI, notifications, and machine sync for new teammates.
 
 ## Always
 

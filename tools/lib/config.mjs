@@ -7,6 +7,7 @@ export const DEFAULTS = {
   conventions: { idPrefix: 'AI', maxFileSizeMB: 5, checkPaths: ['projects', 'docs'] },
   storage: { remote: 'team-storage', basePath: 'Projects', assetsSubfolder: 'assets' },
   approvals: { required: false, requireTty: true },
+  leads: { enabled: ['delivery', 'hygiene'], dueSoonDays: 3, staleDays: 21, suggestionWaitDays: 3 },
   restricted: {
     enabled: false,
     nameWords: ['proposal', 'quotation', 'quote', 'offer', 'pricing', 'invoice', 'agreement', 'contract', 'budget', 'payroll', 'salary', 'receipt', 'retainer', 'revenue', 'nda'],

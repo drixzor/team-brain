@@ -167,7 +167,7 @@ made against, so it can't overwrite newer work, and `tb suggestions undo` takes 
 [`docs/APPROVALS.md`](docs/APPROVALS.md)
 
 **Check your AI tool.** [`conformance/`](docs/CONFORMANCE.md) prepares a fresh workspace, runs *any* agent
-command you give it, and grades the files it leaves behind across nine scenarios (filing meeting notes with
+command you give it, and grades the files it leaves behind across ten scenarios (filing meeting notes with
 correct ids, not guessing a project, keeping a 6 MB design file and a credential out of git, and more). The
 graders are tested against a reference solution and known mistakes. **Claude Code passed all nine scenarios in each of three runs** (a smoke test, not a benchmark; no other tool has been run). Details and how to [contribute yours](docs/CONFORMANCE.md#results-for-real-tools).
 
@@ -232,6 +232,7 @@ flowchart LR
 | `tb next-id [--date] [--count]` | Next free `AI-YYYY-MM-DD-NNN` id(s) |
 | `tb find <words>` · `tb actions` · `tb recent` | Search, open action items, what changed lately |
 | `tb mcp` | Start the read-only MCP server on stdio |
+| `tb lead run` · `tb inbox [done\|dismiss\|snooze\|mute]` | Deterministic leads (delivery, hygiene) fill a private inbox of what needs you; schedule with cron |
 | `tb push [--dry-run]` | Commit the safe files, rebase onto the team's work, push; holds back restricted, heavy and secret files, never forces |
 | `tb suggest add\|edit <path> --from <file>` · `tb suggestions list\|show\|approve\|reject\|undo` | Agents suggest new files or edits; a person approves (and can undo) in a terminal |
 | `tb ui [--port]` | Read-only local dashboard (localhost only) |
@@ -278,11 +279,11 @@ want AI agents to file, summarise and follow up without making a mess.
 
 **Built (v0.2, plus the first slice of v0.3):** the convention and CLI, a read-only index with an MCP server, a
 read-only local web UI (`tb ui`), `tb init`/npx, vertical packs, offline exports and digest, approval for new
-files and edits with a diff and undo (`tb suggest`), a guarded `tb push`, and a conformance suite. CI runs the tests on Linux, macOS and Windows with Node 20 and 22,
+files and edits with a diff and undo (`tb suggest`), a guarded `tb push`, deterministic leads with a private inbox (v0.4, first slice), and a conformance suite. CI runs the tests on Linux, macOS and Windows with Node 20 and 22,
 against real rclone on Linux and macOS.
 
 **Not built:** deleting or renaming through suggestions, approving from the web UI, semantic search, two-way sync with
-trackers, and conformance results for any tool other than Claude Code. v0.3 is complete; next, scheduled lead agents (v0.4). See [`docs/ROADMAP.md`](docs/ROADMAP.md) for what is done, what is untested
+trackers, and conformance results for any tool other than Claude Code. v0.3 is complete. v0.4 has started with leads and the inbox; leads that use an AI model, notifications and a UI page are still ahead. See [`docs/ROADMAP.md`](docs/ROADMAP.md) for what is done, what is untested
 and what is deferred.
 
 ## Contributing
