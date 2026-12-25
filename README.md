@@ -168,8 +168,8 @@ plus a second check at approval time. It only adds files, never overwrites, and 
 **Check your AI tool.** [`conformance/`](docs/CONFORMANCE.md) prepares a fresh workspace, runs *any* agent
 command you give it, and grades the files it leaves behind across eight scenarios (filing meeting notes with
 correct ids, not guessing a project, keeping a 6 MB design file and a credential out of git, and more). The
-graders are tested against a reference solution and known mistakes. **No commercial agent has been run through
-it yet**, so the results table is empty on purpose; [contribute yours](docs/CONFORMANCE.md#reading-results).
+graders are tested against a reference solution and known mistakes. **Claude Code passed all eight scenarios in three
+runs** (a smoke test, not a benchmark; no other tool has been run). Details and how to [contribute yours](docs/CONFORMANCE.md#results-for-real-tools).
 
 ## Quick start (5 minutes)
 

@@ -32,7 +32,7 @@ Done and tested:
 - CI on Linux, macOS and Windows, Node 20 and 22, with real rclone.
 
 Known gaps, stated plainly:
-- No commercial AI agent has been run through the conformance suite, so there is no results table yet.
+- Only Claude Code has been run through the conformance suite (3 runs, all passed). Cursor, Copilot, Codex and Gemini CLI have not.
 - The MCP protocol is tested with a scripted client and Claude Code recognises `.mcp.json`, but a full tool
   call inside Claude Code, and the Cursor and Gemini CLI configs in the real applications, are untested.
 - `docs/AI-TOOLS.md` is compiled from vendor documentation, not from hands-on tests.

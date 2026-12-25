@@ -48,7 +48,7 @@ test is what found it.
 
 The command runs inside the prepared workspace. The prompt is given three ways, so use whichever your tool
 takes: the `$TB_PROMPT` environment variable, standard input, or a file whose path replaces `{prompt_file}`.
-`{workspace}` is replaced by the workspace path. A run that exceeds `--timeout` seconds (default 600) is
+`{workspace}` is replaced by the workspace path, and `{outside}` by the folder holding a scenario's input files (give the agent access to it). A run that exceeds `--timeout` seconds (default 600) is
 flagged `TIMEOUT` and still graded.
 
 Examples. **The flags change between versions of these tools, so check each one's `--help`; we have not run
@@ -85,11 +85,24 @@ summary (it refuses to overwrite).
 
 ### Results for real tools
 
-**None yet.** This suite was built without running any commercial agent, because that needs your accounts and
-spends your credits. To contribute a result: run it, and open a pull request adding the JSON under
-`conformance/results/` and a row here, with the tool, the exact model version, the date, the number of runs and
-how you invoked it. A table of honest, dated, reproducible results for each tool is the point of this
-exercise, so a failing scenario is as welcome as a pass.
+| Tool | Version / model | Date | Runs | Result |
+|---|---|---|---|---|
+| Claude Code | CLI 2.1.358, default model `claude-fable-5` | 2026-12-25 | 3 | **8/8 scenarios in every run** (24/24). Raw results: `conformance/results/claude-code-*-run{1,2,3}.json` |
+
+Command used: `claude -p --permission-mode acceptEdits --allowedTools "Bash,Read,Write,Edit,Glob,Grep" --add-dir {outside} --no-session-persistence`
+(`{outside}` is the folder the scenario's input files are in).
+
+Read this row with care. Three runs per scenario on one tool and one model is a smoke test, not a benchmark. The
+scenarios are small and graded on files only, so they cannot see whether an agent printed notes into chat or
+asked a good question. Two scenarios (`ask-dont-guess`, `restricted-price`) are restraint tests that a do-nothing
+agent also passes. A first attempt at these runs was discarded because the repository was being edited while
+the agent ran. The private-workspace version of this suite found that a badly worded scenario (one that told
+the agent to "tidy up", which contradicts the additive-only rule) failed a correct agent: when a scenario fails,
+check the scenario as well as the agent.
+
+No other tool (Cursor, Copilot, Codex, Gemini CLI, …) has been run. To contribute a result: run it, and open a
+pull request adding the JSON under `conformance/results/` and a row here, with the tool, the exact model version,
+the date, the number of runs and how you invoked it. A failing scenario is as welcome as a pass.
 
 ## Add a scenario
 
