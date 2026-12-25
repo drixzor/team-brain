@@ -66,10 +66,10 @@ team view that masks restricted material, and a push guard for the shared remote
 
 **Done:** deterministic leads (delivery, hygiene) that fill a private inbox, with done / dismiss / snooze / mute and an
 offer (never an automatic action) to mute a rule you keep dismissing. Scheduling is cron or any task runner. See
-[`LEADS.md`](LEADS.md).
+[`LEADS.md`](LEADS.md). A read-only Inbox page in `tb ui`.
 
 **Still ahead:** leads that use an AI model to draft or prioritise (they would go through suggestions, never write
-directly), more leads (sales, content), an inbox page in the UI, notifications, and machine sync for new teammates.
+directly), more leads (sales, content), notifications, and machine sync for new teammates.
 
 ## Always
 

@@ -118,3 +118,20 @@ test('suggestions: pending ones are shown read-only; tampered, restricted and tr
   });
   assert.ok(!existsSync(join(d, 'projects/p/notes/idea.md')), 'viewing never writes');
 });
+
+test('inbox: shown read-only, text is sanitised, and there is no write endpoint', async () => {
+  const { runLeads } = await import('../tools/lib/leads.mjs');
+  const { buildIndex } = await import('../tools/lib/index.mjs');
+  const { writeFileSync, readFileSync } = await import('node:fs');
+  const d = ws(); const cfg = loadConfig(d);
+  const item = `---\ntitle: "M"\ntype: meeting-notes\nproject: p\ndate: 2026-01-01\nstatus: active\n---\n\`\`\`yaml\nid: AI-2026-01-01-001\ntype: action-item\ntitle: "Late thing"\nstatus: pending\nassignee: alex\ndue: 2026-01-02\npriority: medium\nproject: p\n\`\`\`\n`;
+  write(d, 'projects/p/meetings/2026-01-01-m.md', item);
+  runLeads(d, cfg, buildIndex(d, cfg), { today: '2026-03-01' });
+  const f = join(d, '.team-brain', 'inbox.json'); const j = JSON.parse(readFileSync(f, 'utf8')); j.items.find((i) => i.rule === 'overdue').detail = 'bad \u001b[2J text'; writeFileSync(f, JSON.stringify(j));
+  await withServer(d, async (port) => {
+    const v = JSON.parse((await get(port, '/api/inbox')).body);
+    const late = v.items.find((i) => i.rule === 'overdue'); assert.ok(late, JSON.stringify(v.items)); assert.match(late.title, /Late thing/);
+    assert.ok(v.items.every((i) => !JSON.stringify(i).includes('\u001b')), 'control characters never reach the page');
+    assert.equal((await get(port, '/api/inbox', { method: 'POST' })).status, 405);
+  });
+});

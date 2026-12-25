@@ -123,13 +123,25 @@ const views = {
       d.unassigned.length ? [sect('No assignee', d.unassigned.length), list(d.unassigned)] : null,
       sect('What changed', d.changed.length), d.changed.length ? d.changed.map((c) => h('div', { class: 'card' }, docLink(c), h('div', { class: 'meta' }, chip(c.type || 'untyped'), c.date, c.authors.length ? c.authors.join(', ') : '', c.project || ''))) : empty('Nothing in this window.')];
   },
+  async inbox() {
+    const v = await api('/api/inbox');
+    const sub = 'What the leads found that needs a person. Decide in a terminal: this page only shows the list and cannot change anything.';
+    if (!v.lastRun) return [head('Leads', 'Inbox', sub), empty('The leads have not run yet.'), h('pre', {}, 'tb lead run')];
+    const card = (i) => h('div', { class: 'card' }, h('div', { class: 't' }, i.title),
+      h('div', { class: 'meta' }, chip(i.severity === 'high' ? 'important' : 'normal', i.severity === 'high' ? 'bad' : ''), chip(`${i.lead}/${i.rule}`), i.status === 'snoozed' ? chip(`snoozed until ${i.until}`, 'warn') : null, i.project ? h('span', {}, i.project) : null, h('span', {}, `since ${i.firstSeen}`)),
+      h('div', { class: 'snip' }, i.detail), i.ref ? h('div', { class: 'snip mono' }, i.ref) : null,
+      h('div', { class: 'snip mono' }, `tb inbox done ${i.id}   ·   tb inbox dismiss ${i.id}   ·   tb inbox snooze ${i.id} --days 7`));
+    return [head('Leads', 'Inbox', sub + ` Leads last ran for ${v.lastRun.today}.`),
+      sect('Needs you', v.items.length), v.items.length ? v.items.map(card) : empty('Nothing needs you right now.'),
+      v.muted.length ? h('p', { class: 'sub' }, `Muted rules: ${v.muted.join(', ')}. Unmute with tb inbox unmute <rule>.`) : null];
+  },
   async suggestions() {
     const list = await api('/api/suggestions');
     const pending = list.filter((x) => x.status === 'pending');
     const card = (x) => h('div', { class: 'card' }, h('a', { class: 't', href: `#/suggestion/${x.id}` }, x.title),
-      h('div', { class: 'meta' }, chip(x.status, x.status === 'pending' ? 'accent' : x.status === 'applied' ? 'ok' : ''), h('span', {}, `${x.files.length} new file(s)`), h('span', {}, `by ${x.by}`), h('span', {}, x.createdAt.slice(0, 10)), x.warnings ? chip(`${x.warnings} warning(s)`, 'warn') : null),
+      h('div', { class: 'meta' }, chip(x.status, x.status === 'pending' ? 'accent' : x.status === 'applied' ? 'ok' : ''), h('span', {}, `${x.files.length} file(s)`), h('span', {}, `by ${x.by}`), h('span', {}, x.createdAt.slice(0, 10)), x.warnings ? chip(`${x.warnings} warning(s)`, 'warn') : null),
       h('div', { class: 'snip mono' }, x.files.join('  ·  ')));
-    return [head('Review', 'Suggestions', 'New files suggested by an AI tool or a teammate. Nothing is written until a person approves in a terminal. This page cannot approve.'),
+    return [head('Review', 'Suggestions', 'New files and edits suggested by an AI tool or a teammate. Nothing is written until a person approves in a terminal. This page cannot approve.'),
       sect('Waiting for review', pending.length), pending.length ? pending.map(card) : empty('Nothing is waiting.'),
       list.length > pending.length ? [sect('Earlier', list.length - pending.length), list.filter((x) => x.status !== 'pending').map(card)] : null];
   },
@@ -156,7 +168,7 @@ async function route() {
   document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('on', a.dataset.nav === (kind === 'project' ? 'projects' : kind === 'suggestion' ? 'suggestions' : kind === '' ? 'home' : kind)));
   main.replaceChildren(h('p', { class: 'sub' }, 'Loading…'));
   try {
-    const map = { suggestions: () => views.suggestions(), suggestion: () => views.suggestion(arg), project: () => views.project(arg), search: () => views.search(arg), actions: () => views.actions(), recent: () => views.recent(), digest: () => views.digest(), doc: () => views.doc(arg), projects: () => views.projects() };
+    const map = { inbox: () => views.inbox(), suggestions: () => views.suggestions(), suggestion: () => views.suggestion(arg), project: () => views.project(arg), search: () => views.search(arg), actions: () => views.actions(), recent: () => views.recent(), digest: () => views.digest(), doc: () => views.doc(arg), projects: () => views.projects() };
     main.replaceChildren(...[await (map[kind] || (() => views.home()))()].flat(Infinity).filter(Boolean));
     window.scrollTo(0, 0);
   } catch (e) { main.replaceChildren(head('Error', 'Not found', e.message)); }
@@ -202,3 +214,4 @@ api('/api/meta').then((m) => {
 }).catch(() => {}).then(route);
 api('/api/suggestions').then((l) => { const n = l.filter((x) => x.status === 'pending').length; const c = $('#nav-sug'); if (n) { c.hidden = false; c.textContent = n; } }).catch(() => {});
 api('/api/actions').then((a) => { const c = $('#nav-count'); if (a.length) { c.hidden = false; c.textContent = a.length; } }).catch(() => {});
+api('/api/inbox').then((v) => { const n = v.items.length; const c = $('#nav-inbox'); if (n) { c.hidden = false; c.textContent = n; } }).catch(() => {});

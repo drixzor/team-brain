@@ -70,4 +70,7 @@ The inbox is local to the machine that ran the leads, because it is your to-do l
 
 - The leads are rules, not judgement: they know a date is past, not whether the work matters.
 - Adding your own lead means adding a function in `tools/lib/leads.mjs` with tests. There is no plugin loader yet.
-- The inbox has no notifications and no web page yet; use `tb inbox`.
+- The inbox has no notifications. `tb ui` has a read-only Inbox page (it shows the list and the commands to run;
+  deciding happens in the terminal).
+
+<p align="center"><img src="assets/screenshots/ui-inbox.png" alt="The Inbox page with fictional demo data" width="640"></p>

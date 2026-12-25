@@ -7,6 +7,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildIndex, search, listProjects, projectOverview, openActions, recent, readDoc } from './index.mjs';
 import { buildDigest } from './digest.mjs';
+import { listInbox, clean } from './leads.mjs';
 import { listSuggestions, getSuggestion, viewable, shortDigest, describeChanges } from './suggestions.mjs';
 
 const UI = join(dirname(fileURLToPath(import.meta.url)), '..', 'ui');
@@ -36,6 +37,9 @@ export function createUiServer({ root, config }) {
         case '/api/recent': return json(recent(index(), { days: Number(q('days')) || 14, limit: 40, project: q('project') }));
         case '/api/digest': return json(buildDigest(index(), { days: Number(q('days')) || 7, project: q('project'), workspaceName: config.workspace.name }));
         case '/api/doc': { const d = readDoc(index(), q('path') ?? ''); return d ? json(d) : json({ error: 'not an indexed document' }, 404); }
+        case '/api/inbox': { const v = listInbox(root, { all: q('all') === '1' }); const c = (x, n) => clean(x, n);
+          return json({ lastRun: v.lastRun ? { today: c(v.lastRun.today, 10) } : null, muted: v.muted.map((m) => c(m, 40)),
+            items: v.items.map((i) => ({ id: c(i.id, 20), title: c(i.title), detail: c(i.detail, 400), project: c(i.project, 80), ref: c(i.ref, 300), lead: c(i.lead, 30), rule: c(i.rule, 40), severity: i.severity === 'high' ? 'high' : 'normal', status: c(i.status, 20), until: c(i.until, 10), firstSeen: c(i.firstSeen, 10), note: c(i.note, 100) })) }); }
         case '/api/suggestions': return json(listSuggestions(root).filter((p) => viewable(root, config, p)).map((p) => ({ id: p.id, title: p.title, by: p.by, createdAt: p.createdAt, status: p.status, digest: shortDigest(p.digest), files: p.ops.map((o) => `${o.op === 'edit' ? 'edit' : 'new'} ${o.path}`), warnings: (p.warnings ?? []).length })));
         case '/api/suggestion': { const p = getSuggestion(root, q('id') ?? ''); return p && viewable(root, config, p) ? json({ id: p.id, title: p.title, by: p.by, createdAt: p.createdAt, status: p.status, digest: shortDigest(p.digest), warnings: p.warnings ?? [], changes: describeChanges(root, config, p) }) : json({ error: 'no such suggestion' }, 404); }
         default: return send(404, 'text/plain', 'Not found');

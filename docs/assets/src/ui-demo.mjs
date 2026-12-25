@@ -35,6 +35,11 @@ const noteText = readFileSync(join(ws, noteRel), 'utf8');
 const editSugg = suggest(ws, loadConfig(ws), { title: 'Add the foil result to the shelf test', by: 'assistant', ops: [{ op: 'edit', path: noteRel, content: noteText.replace('- Matte black needs a lighter foil to keep contrast.', '- Matte black needs a lighter foil to keep contrast.\n- Confirmed with the printer: a silver foil holds the detail at 6 pt.') }] });
 if (!editSugg.ok) throw new Error('demo edit suggestion refused: ' + JSON.stringify(editSugg.problems));
 
+// leads: fill the private inbox from the demo's own overdue and due-soon items
+const { buildIndex } = await import(pathToFileURL(join(HERE, '..', '..', '..', 'tools', 'lib', 'index.mjs')).href);
+const { runLeads } = await import(pathToFileURL(join(HERE, '..', '..', '..', 'tools', 'lib', 'leads.mjs')).href);
+runLeads(ws, loadConfig(ws), buildIndex(ws, loadConfig(ws)));
+
 // 2. a believable git history: each file committed on its own date by a rotating fictional author
 const git = (env, ...a) => execFileSync('git', ['-c', 'commit.gpgsign=false', ...a], { cwd: ws, env: { ...process.env, ...env }, stdio: 'pipe' });
 git({}, 'init', '-q', '-b', 'main');
@@ -72,6 +77,7 @@ try {
   await pg.evaluate(() => window.scrollTo(0, 560)); await pg.waitForTimeout(200); await snap(2000);
   await go('doc/' + encodeURIComponent(`projects/fjord-coffee/meetings/${new Date(Date.now() - 9 * 86400000).toISOString().slice(0, 10)}-packaging-call.md`), '.doc table'); await snap(2800, 'ui-doc.png');
   await go('actions', '.aid'); await snap(2600, 'ui-actions.png');
+  await go('inbox', '.card'); await snap(2800, 'ui-inbox.png');
   await go('suggestions', '.card'); await snap(2400, 'ui-suggestions.png');
   await go('suggestion/' + editSugg.suggestion.id, '.diff'); await snap(3000, 'ui-suggestion-diff.png');
   await go('suggestion/' + sugg.suggestion.id, 'pre'); await snap(2400);

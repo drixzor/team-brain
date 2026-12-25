@@ -283,7 +283,7 @@ files and edits with a diff and undo (`tb suggest`), a guarded `tb push`, determ
 against real rclone on Linux and macOS.
 
 **Not built:** deleting or renaming through suggestions, approving from the web UI, semantic search, two-way sync with
-trackers, and conformance results for any tool other than Claude Code. v0.3 is complete. v0.4 has started with leads and the inbox; leads that use an AI model, notifications and a UI page are still ahead. See [`docs/ROADMAP.md`](docs/ROADMAP.md) for what is done, what is untested
+trackers, and conformance results for any tool other than Claude Code. v0.3 is complete. v0.4 has started with leads and the inbox; leads that use an AI model and notifications are still ahead. See [`docs/ROADMAP.md`](docs/ROADMAP.md) for what is done, what is untested
 and what is deferred.
 
 ## Contributing
